@@ -114,27 +114,69 @@ header .container {
     padding-bottom: 10px;
 }
 
+/* One rounded field, the magnifier inside it being the submit button. */
 .header-search {
     display: flex;
-    gap: 8px;
+    align-items: center;
     min-width: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.header-search:hover {
+    border-color: #6b7280;
+}
+
+.header-search:focus-within {
+    border-color: var(--color-primary);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
 
 .header-search input[type="search"] {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 42px;
-    padding: 9px 13px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
+    padding: 9px 18px 9px 0;
+    border: 0;
+    background: transparent;
+    font-size: 1.5rem;
     -webkit-appearance: none;
     appearance: none;
 }
 
-.header-search input[type="search"]:focus {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+/* The field's own ring shows focus. */
+.header-search input[type="search"]:focus-visible {
+    outline: none;
+}
+
+.header-search input[type="search"]::placeholder {
+    color: #6b7280;
+}
+
+.header-search button:not(.searchable-select__button) {
+    order: -1;
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 0 10px 0 16px;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: #6b7280;
+}
+
+.header-search button:not(.searchable-select__button):hover,
+.header-search:focus-within button:not(.searchable-select__button) {
+    background: transparent;
+    color: var(--color-primary);
 }
 
 @media (max-width: 699px) {
@@ -748,6 +790,11 @@ button.attribute-remove:not(.searchable-select__button):hover {
     background: #f8fafc;
 }
 
+/* The open menu already shows where focus is. */
+.searchable-select__search:focus-visible {
+    outline: none;
+}
+
 .searchable-select__options {
     max-height: 260px;
     overflow-y: auto;
@@ -1261,7 +1308,7 @@ textarea:focus-visible {
     max-width: none;
 }
 
-.filter-bar input[type="search"],
+.filter-bar input[type="search"]:not(.searchable-select__search),
 .filter-bar input[type="number"] {
     box-sizing: border-box;
     width: 100%;
@@ -1281,12 +1328,12 @@ textarea:focus-visible {
         box-shadow var(--transition);
 }
 
-.filter-bar input[type="search"]::placeholder,
+.filter-bar input[type="search"]:not(.searchable-select__search)::placeholder,
 .filter-bar input[type="number"]::placeholder {
     color: #6b7280;
 }
 
-.filter-bar input[type="search"]:focus,
+.filter-bar input[type="search"]:not(.searchable-select__search):focus,
 .filter-bar input[type="number"]:focus {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
