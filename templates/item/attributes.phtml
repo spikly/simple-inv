@@ -19,7 +19,7 @@ foreach ($attributes as $attribute) {
     $value = escapeHtml(formatAttributeValue($attribute, $attribute['attr_value']));
 
     if ($attribute['attr_filterable']) {
-        $value = '<a href="' . escapeHtml(attributeFilterUrl((int)$attribute['attr_id'], $attribute['attr_value'], $type))
+        $value = '<a href="' . escapeHtml(attributeFilterUrl($attribute, $attribute['attr_value'], $type))
             . '">' . $value . '</a>';
     }
 

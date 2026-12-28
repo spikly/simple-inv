@@ -386,3 +386,10 @@ CREATE TABLE IF NOT EXISTS `inv_item_attributes` (
 ALTER TABLE `inv_attributes`
   ADD COLUMN IF NOT EXISTS `attr_project` tinyint(1) NOT NULL DEFAULT 0 AFTER `attr_filterable`,
   ADD COLUMN IF NOT EXISTS `attr_unit` varchar(20) DEFAULT NULL AFTER `attr_project`;
+
+-- Number attributes: values are numbers, filtered by range and can be totalled.
+-- Only these can be totalled, so any already totalled become one.
+ALTER TABLE `inv_attributes`
+  ADD COLUMN IF NOT EXISTS `attr_numeric` tinyint(1) NOT NULL DEFAULT 0 AFTER `attr_filterable`;
+
+UPDATE `inv_attributes` SET `attr_numeric` = 1 WHERE `attr_project` = 2;

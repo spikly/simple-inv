@@ -154,6 +154,12 @@ function taxonomies(): array
                     'options' => ['0' => 'No', '1' => 'Yes'],
                     'default' => '0',
                 ],
+                'attr_numeric'    => [
+                    'label'   => 'Values Are',
+                    'type'    => 'select',
+                    'options' => ['0' => 'Text', '1' => 'Numbers'],
+                    'default' => '0',
+                ],
                 'attr_project'    => [
                     'label'   => 'Show on Project Assemblies',
                     'type'    => 'select',
@@ -168,6 +174,7 @@ function taxonomies(): array
                 ],
             ],
             'columns'        => [
+                'Values'   => 'attributeNumericCell',
                 'Filter'   => 'attributeFilterableCell',
                 'Projects' => 'attributeProjectCell',
                 'Unit'     => 'attributeUnitCell',
@@ -181,8 +188,9 @@ function taxonomies(): array
             ],
             'nameCell'       => 'attributeNameCell',
             'options'        => 'attributeOptions',
-            'guard'          => 'attributeTotalGuard',
-            'onSave'         => 'attributeTotalApply',
+            'validate'       => 'attributeSettingsErrors',
+            'guard'          => 'attributeNumberGuard',
+            'onSave'         => 'attributeNumberApply',
             'standalone'     => true,
             'deleteCascades' => true,
         ],
@@ -749,6 +757,11 @@ function taxonomyValues(array $tax, array $input, $id = null): array
         if (isset($field['maxLength']) && mb_strlen((string)$values[$column]) > $field['maxLength']) {
             $errors[$column] = $field['label'] . ' cannot be longer than ' . $field['maxLength'] . ' characters';
         }
+    }
+
+    // Rules between fields, eg an attribute can only be totalled if numeric.
+    if (isset($tax['validate'])) {
+        $errors += $tax['validate']($values);
     }
 
     // type="url" can be bypassed, and the value ends up in an href.

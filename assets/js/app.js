@@ -353,6 +353,7 @@ function makeBulkBar(form) {
                 + " This cannot be undone.";
         } else {
             const choice = field() && field().querySelector("select");
+            const text = field() && field().querySelector('input[type="text"]');
 
             if (!all || !choice || !choice.value) {
                 return;
@@ -361,7 +362,9 @@ function makeBulkBar(form) {
             const label = action.options[action.selectedIndex].text.toLowerCase();
 
             question = label.charAt(0).toUpperCase() + label.slice(1) + " \u201c"
-                + choice.options[choice.selectedIndex].text + "\u201d for " + which + "?";
+                + choice.options[choice.selectedIndex].text + "\u201d"
+                + (text && text.value.trim() ? " to \u201c" + text.value.trim() + "\u201d" : "")
+                + " for " + which + "?";
         }
 
         if (!window.confirm(question)) {

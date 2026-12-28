@@ -9,7 +9,7 @@
  * @var array  $values Submitted values by field name.
  * @var bool   $all    Acting on everything matching, not just the ticks.
  * @var int    $ticked Rows ticked.
- * @var array  $fields See bulkActionFields().
+ * @var array  $fields See bulkActionFields(); a third entry adds a text box.
  * @var string $noun   eg "parts".
  * @var int    $total  Matches across every page.
  */
@@ -33,7 +33,9 @@ $hidden = (!$all && $ticked === 0) ? ' hidden' : '';
 <?php if (fieldError('bulk_action')): ?>
         <span class="field-error visually-hidden" id="bulk_action_error"><?php echo fieldError('bulk_action'); ?></span>
 <?php endif; ?>
-<?php foreach ($fields as $key => [$placeholder, $options]):
+<?php foreach ($fields as $key => $field):
+    [$placeholder, $options] = $field;
+    $text = $field[2] ?? null;
     $name = 'bulk_' . $key; ?>
         <span class="bulk-bar-field<?php echo fieldError($name) ? ' field-invalid' : ''; ?>" data-field="<?php echo $name; ?>" data-action="<?php echo $key; ?>"<?php echo $key === $action ? '' : ' hidden'; ?>>
             <label for="<?php echo $name; ?>" class="visually-hidden"><?php echo $placeholder; ?></label>
@@ -41,6 +43,12 @@ $hidden = (!$all && $ticked === 0) ? ' hidden' : '';
                 <option value=""><?php echo $placeholder; ?></option>
                 <?php echo selectOptions($options, $values[$name] ?? ''); ?>
             </select>
+<?php if ($text !== null): ?>
+            <label for="<?php echo $name; ?>_value" class="visually-hidden"><?php echo $text; ?></label>
+            <input type="text" name="<?php echo $name; ?>_value" id="<?php echo $name; ?>_value" value="<?php
+                echo escapeHtml($values[$name . '_value'] ?? '');
+            ?>" placeholder="<?php echo $text; ?>" maxlength="<?php echo ATTRIBUTE_VALUE_MAX_LENGTH; ?>"<?php echo invalidAttributes($name); ?>>
+<?php endif; ?>
 <?php if (fieldError($name)): ?>
             <span class="field-error visually-hidden" id="<?php echo $name; ?>_error"><?php echo fieldError($name); ?></span>
 <?php endif; ?>

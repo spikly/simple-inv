@@ -511,6 +511,24 @@ form input[type="submit"].delete:hover {
 }
 
 /* ---------------------------------------------------------
+   Item Form Columns: attributes beside the main fields
+   --------------------------------------------------------- */
+
+@media (min-width: 960px) {
+    .item-form-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 48px;
+        align-items: start;
+    }
+
+    /* Level with the first field rather than spaced as a section below. */
+    .item-form-side .flex-nav.extra-padding {
+        padding-top: 0;
+    }
+}
+
+/* ---------------------------------------------------------
    Attribute Value + Remove Button
    --------------------------------------------------------- */
 
@@ -1203,7 +1221,8 @@ textarea:focus-visible {
     max-width: none;
 }
 
-.filter-bar input[type="search"] {
+.filter-bar input[type="search"],
+.filter-bar input[type="number"] {
     box-sizing: border-box;
     width: 100%;
     min-height: 44px;
@@ -1222,13 +1241,31 @@ textarea:focus-visible {
         box-shadow var(--transition);
 }
 
-.filter-bar input[type="search"]::placeholder {
+.filter-bar input[type="search"]::placeholder,
+.filter-bar input[type="number"]::placeholder {
     color: #6b7280;
 }
 
-.filter-bar input[type="search"]:focus {
+.filter-bar input[type="search"]:focus,
+.filter-bar input[type="number"]:focus {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+/* A number attribute's from and to boxes, side by side in one field. */
+.filter-bar .filter-wide {
+    flex: 2 1 260px;
+}
+
+.filter-bar .filter-range {
+    display: flex;
+    gap: 6px;
+}
+
+.filter-bar .filter-range input[type="number"] {
+    flex: 1 1 0;
+    max-width: none;
+    min-width: 0;
 }
 
 .filter-bar .filter-actions {
@@ -1339,7 +1376,8 @@ table td .sub-location::before {
     opacity: 0.45;
 }
 
-table td small.row-note {
+table td small.row-note,
+.item-property small.row-note {
     display: block;
     margin-top: 2px;
     color: var(--color-text-muted);
@@ -1468,6 +1506,17 @@ button.bulk-bar-scope:not(.searchable-select__button):hover {
     flex: 1 1 0;
     min-width: 0;
     max-width: none;
+}
+
+/* The dropdown and, for Set attribute, the value box beside it. */
+.bulk-bar-field {
+    display: flex;
+    gap: 8px;
+}
+
+.bulk-bar-field input[type="text"] {
+    flex: 1 1 140px;
+    min-width: 0;
 }
 
 .bulk-bar-field .searchable-select {

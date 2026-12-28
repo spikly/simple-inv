@@ -10,7 +10,7 @@ const ATTRIBUTE_CSV_PREFIX = 'Attribute: ';
 /** The query string key, as in ?attr[5]=M6. */
 const ATTRIBUTE_FILTER_PARAM = 'attr';
 
-/** attr_project values. A totalled attribute holds only numbers. */
+/** attr_project values. Only a numeric attribute can be totalled. */
 const ATTRIBUTE_PROJECT_SHOW = 1;
 
 const ATTRIBUTE_PROJECT_TOTAL = 2;
@@ -31,7 +31,7 @@ function attributes(): array
 
     if ($attributes === null) {
         $attributes = array_column(
-            dbAll('SELECT attr_id, attr_name, attr_filterable, attr_project, attr_unit
+            dbAll('SELECT attr_id, attr_name, attr_filterable, attr_numeric, attr_project, attr_unit
                    FROM inv_attributes ORDER BY attr_name asc'),
             null,
             'attr_id'
@@ -54,6 +54,16 @@ function attributeProjectCell(array $row): string
 function attributeUnitCell(array $row): string
 {
     return escapeHtml((string)$row['attr_unit']);
+}
+
+function attributeNumericCell(array $row): string
+{
+    return $row['attr_numeric'] ? 'Numbers' : 'Text';
+}
+
+function isNumericAttribute(array $attribute): bool
+{
+    return !empty($attribute['attr_numeric']);
 }
 
 function isTotalledAttribute(array $attribute): bool
@@ -101,10 +111,17 @@ function attributeNumber(array $attribute, string $value): ?string
     return preg_match(ATTRIBUTE_NUMBER_PATTERN, $value) ? $value : null;
 }
 
-/** The value as stored: a totalled attribute's number, or the text as given. Null when invalid. */
+/** The value as stored: a numeric attribute's number, or the text as given. Null when invalid. */
 function normaliseAttributeValue(array $attribute, string $value): ?string
 {
-    return ($value !== '' && isTotalledAttribute($attribute)) ? attributeNumber($attribute, $value) : $value;
+    return ($value !== '' && isNumericAttribute($attribute)) ? attributeNumber($attribute, $value) : $value;
+}
+
+function attributeSettingsErrors(array $values): array
+{
+    return ((int)$values['attr_project'] === ATTRIBUTE_PROJECT_TOTAL && !isNumericAttribute($values))
+        ? ['attr_project' => 'Only an attribute whose values are numbers can be totalled.']
+        : [];
 }
 
 /** A form, an import or an edit to the attribute itself all reject the same values. */
@@ -114,10 +131,10 @@ function attributeNumberError(array $attribute): string
         . (($attribute['attr_unit'] ?? '') !== '' ? ' or 5' . $attribute['attr_unit'] : '');
 }
 
-/** Switching to totals needs every value held to be a number. */
-function attributeTotalGuard($id, array $values): ?string
+/** Switching to numbers needs every value held to be one. */
+function attributeNumberGuard($id, array $values): ?string
 {
-    if ((int)$values['attr_project'] !== ATTRIBUTE_PROJECT_TOTAL) {
+    if (!isNumericAttribute($values)) {
         return null;
     }
 
@@ -137,16 +154,16 @@ function attributeTotalGuard($id, array $values): ?string
     $shown = array_slice($problems, 0, 5);
     $rest = count($problems) - count($shown);
 
-    return 'To be totalled, every value must be a number' . (($values['attr_unit'] ?? '') !== ''
+    return 'To hold numbers, every value must be a number' . (($values['attr_unit'] ?? '') !== ''
             ? ', with or without ' . escapeHtml($values['attr_unit']) . ' after it' : '')
         . '. ' . implode('; ', $shown) . ($rest > 0 ? '; and ' . $rest . ' more' : '')
         . '. Change ' . (count($problems) === 1 ? 'it' : 'them') . ' first.';
 }
 
-/** Takes the unit off values about to be totalled, eg "5g" becomes "5". Runs after the guard. */
-function attributeTotalApply($id, array $values): void
+/** Takes the unit off a numeric attribute's values, eg "5g" becomes "5". Runs after the guard. */
+function attributeNumberApply($id, array $values): void
 {
-    if ((int)$values['attr_project'] !== ATTRIBUTE_PROJECT_TOTAL) {
+    if (!isNumericAttribute($values)) {
         return;
     }
 
@@ -259,7 +276,7 @@ function writeItemAttributes($itemId, array $values): void
 function fetchItemAttributes($itemId): array
 {
     return dbAll(
-        'SELECT a.attr_id, a.attr_name, a.attr_filterable, a.attr_project, a.attr_unit, ia.attr_value
+        'SELECT a.attr_id, a.attr_name, a.attr_filterable, a.attr_numeric, a.attr_project, a.attr_unit, ia.attr_value
          FROM inv_item_attributes ia
          INNER JOIN inv_attributes a ON a.attr_id = ia.attr_id
          WHERE ia.item_id = :item_id
@@ -336,7 +353,11 @@ function attributeValuesInUse(bool $filterableOnly = false, ?string $kind = null
     return $values;
 }
 
-/** Filterable attribute id => value from ?attr[id]=value; anything else is ignored. */
+/**
+ * Filterable attribute id => what to match, from the query string: a value for
+ * text (?attr[5]=M6), or ['min' => ?string, 'max' => ?string] for numbers
+ * (?attr[7][min]=20&attr[7][max]=50). Anything unusable is ignored.
+ */
 function attributeFilters(): array
 {
     $requested = $_GET[ATTRIBUTE_FILTER_PARAM] ?? [];
@@ -347,7 +368,25 @@ function attributeFilters(): array
     }
 
     foreach ($requested as $id => $value) {
-        if (is_string($value) && trim($value) !== '' && !empty(attributes()[$id]['attr_filterable'])) {
+        $attribute = attributes()[$id] ?? null;
+
+        if (empty($attribute['attr_filterable'])) {
+            continue;
+        }
+
+        if (isNumericAttribute($attribute)) {
+            $range = [];
+
+            foreach (['min', 'max'] as $end) {
+                $range[$end] = is_array($value) && is_string($value[$end] ?? null)
+                    ? attributeNumber($attribute, $value[$end])
+                    : null;
+            }
+
+            if ($range['min'] !== null || $range['max'] !== null) {
+                $filters[(int)$id] = $range;
+            }
+        } elseif (is_string($value) && trim($value) !== '') {
             $filters[(int)$id] = trim($value);
         }
     }
@@ -362,13 +401,46 @@ function attributeFilterClauses(): array
     $params = [];
 
     // The id is a known attribute's, cast to an integer, so safe to inline.
-    foreach (attributeFilters() as $id => $value) {
+    foreach (attributeFilters() as $id => $filter) {
+        $match = 'fia.attr_value = :attr_value_' . $id;
+
+        if (is_array($filter)) {
+            $match = [];
+
+            foreach (['min' => '>=', 'max' => '<='] as $end => $operator) {
+                if ($filter[$end] !== null) {
+                    $match[] = 'CAST(fia.attr_value AS DECIMAL(30,6)) ' . $operator . ' :attr_' . $end . '_' . $id;
+                    $params['attr_' . $end . '_' . $id] = $filter[$end];
+                }
+            }
+
+            $match = implode(' AND ', $match);
+        } else {
+            $params['attr_value_' . $id] = $filter;
+        }
+
         $clauses[] = 'EXISTS (SELECT 1 FROM inv_item_attributes fia WHERE fia.item_id = i.item_id'
-            . ' AND fia.attr_id = ' . $id . ' AND fia.attr_value = :attr_value_' . $id . ')';
-        $params['attr_value_' . $id] = $value;
+            . ' AND fia.attr_id = ' . $id . ' AND ' . $match . ')';
     }
 
     return [$clauses, $params];
+}
+
+/** Eg "M6", "20mm to 50mm", "20mm or more". Raw text. */
+function attributeFilterText(array $attribute, $filter): string
+{
+    if (!is_array($filter)) {
+        return formatAttributeValue($attribute, $filter);
+    }
+
+    $min = ($filter['min'] === null) ? null : formatAttributeValue($attribute, $filter['min']);
+    $max = ($filter['max'] === null) ? null : formatAttributeValue($attribute, $filter['max']);
+
+    if ($min !== null && $max !== null) {
+        return ($min === $max) ? $min : $min . ' to ' . $max;
+    }
+
+    return ($min !== null) ? $min . ' or more' : $max . ' or less';
 }
 
 /** Returns [badges, query string]. */
@@ -377,9 +449,9 @@ function attributeFilterSummary(): array
     $badges = [];
     $filters = attributeFilters();
 
-    foreach ($filters as $id => $value) {
+    foreach ($filters as $id => $filter) {
         $badges[] = '<span>' . escapeHtml(attributes()[$id]['attr_name']) . ': '
-            . escapeHtml(formatAttributeValue(attributes()[$id], $value)) . '</span>';
+            . escapeHtml(attributeFilterText(attributes()[$id], $filter)) . '</span>';
     }
 
     return [
@@ -389,15 +461,17 @@ function attributeFilterSummary(): array
 }
 
 /** Listing of $kind's items holding this value; null for the mixed listing. */
-function attributeFilterUrl(int $id, string $value, ?string $kind): string
+function attributeFilterUrl(array $attribute, string $value, ?string $kind): string
 {
     return 'index.php?' . http_build_query([
         'page'                 => itemTypePage($kind),
-        ATTRIBUTE_FILTER_PARAM => [$id => $value],
+        ATTRIBUTE_FILTER_PARAM => [
+            (int)$attribute['attr_id'] => isNumericAttribute($attribute) ? ['min' => $value, 'max' => $value] : $value,
+        ],
     ]);
 }
 
-/** One dropdown per filterable attribute in use on this listing. */
+/** One control per filterable attribute in use on this listing: a dropdown, or a range for numbers. */
 function renderAttributeFilters(?string $kind): void
 {
     $selected = attributeFilters();
@@ -406,14 +480,23 @@ function renderAttributeFilters(?string $kind): void
     foreach ($selected as $id => $value) {
         // A value no item holds any more still shows as chosen. Matching is
         // case-insensitive, as it is in the database.
-        if (!in_array(mb_strtolower($value), array_map('mb_strtolower', $values[$id] ?? []), true)) {
+        if (!is_array($value)
+            && !in_array(mb_strtolower($value), array_map('mb_strtolower', $values[$id] ?? []), true)) {
             $values[$id][] = $value;
         }
     }
 
+    // A range chosen on another listing keeps its boxes here.
+    $values += array_fill_keys(array_keys($selected), []);
+
     foreach (array_intersect_key(attributes(), $values) as $id => $attribute) {
         $fieldId = 'filter_attr_' . $id;
         $name = escapeHtml($attribute['attr_name']);
+
+        if (isNumericAttribute($attribute)) {
+            filterField($fieldId, $name . ' from', attributeRangeInputs($attribute, $values[$id], $selected[$id] ?? null), 'filter-option filter-wide');
+            continue;
+        }
 
         filterField(
             $fieldId,
@@ -431,6 +514,27 @@ function renderAttributeFilters(?string $kind): void
             'filter-option'
         );
     }
+}
+
+/** From and to boxes, their placeholders giving the range held, eg "Weight from 2g". */
+function attributeRangeInputs(array $attribute, array $values, ?array $selected): string
+{
+    $id = (int)$attribute['attr_id'];
+    $numbers = array_map('floatval', $values);
+    $held = ['min' => $numbers ? min($numbers) : null, 'max' => $numbers ? max($numbers) : null];
+    $html = '';
+
+    foreach (['min' => 'from', 'max' => 'to'] as $end => $word) {
+        $placeholder = $attribute['attr_name'] . ' ' . $word
+            . ($held[$end] === null ? '' : ' ' . formatAttributeValue($attribute, formatAttributeNumber($held[$end])));
+
+        $html .= '<input type="number" step="any" name="' . ATTRIBUTE_FILTER_PARAM . '[' . $id . '][' . $end . ']"'
+            . ($end === 'min' ? ' id="filter_attr_' . $id . '"' : '')
+            . ' value="' . escapeHtml($selected[$end] ?? '') . '"'
+            . ' placeholder="' . escapeHtml($placeholder) . '" aria-label="' . escapeHtml($attribute['attr_name'] . ' ' . $word) . '">';
+    }
+
+    return '<span class="filter-range">' . $html . '</span>';
 }
 
 /** $values is id => value, from the stored item or a rejected save. */
