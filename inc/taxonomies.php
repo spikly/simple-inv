@@ -172,12 +172,20 @@ function taxonomies(): array
                     'nullable'  => true,
                     'maxLength' => 20,
                 ],
+                'attr_format'     => [
+                    'label'       => 'Format (numbers only)',
+                    'type'        => 'select',
+                    'optionsFrom' => 'attributeFormatOptions',
+                    'placeholder' => 'None: show as stored',
+                    'nullable'    => true,
+                ],
             ],
             'columns'        => [
                 'Values'   => 'attributeNumericCell',
                 'Filter'   => 'attributeFilterableCell',
                 'Projects' => 'attributeProjectCell',
                 'Unit'     => 'attributeUnitCell',
+                'Format'   => 'attributeFormatCell',
             ],
             'filter'         => [
                 'param'   => 'filterable',

@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS `categories_items` (
 -- Attributes items can be given a value for, eg Thread Size. Filterable ones
 -- are offered as filters on the listings, numeric ones as a range. attr_project:
 -- 0 not on projects, 1 shown on assemblies, 2 shown and totalled (numeric only).
+-- attr_format names a file in inc/formats/ that shows and reads its numbers.
 --
 
 CREATE TABLE IF NOT EXISTS `inv_attributes` (
@@ -53,6 +54,7 @@ CREATE TABLE IF NOT EXISTS `inv_attributes` (
   `attr_numeric` tinyint(1) NOT NULL DEFAULT 0,
   `attr_project` tinyint(1) NOT NULL DEFAULT 0,
   `attr_unit` varchar(20) DEFAULT NULL,
+  `attr_format` varchar(40) DEFAULT NULL,
   PRIMARY KEY (`attr_id`),
   UNIQUE KEY `uq_attr_name` (`attr_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

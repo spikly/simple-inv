@@ -24,6 +24,9 @@ const ATTRIBUTE_PROJECT_OPTIONS = [
 /** A plain decimal: no thousands separators or exponents, which CAST would misread. */
 const ATTRIBUTE_NUMBER_PATTERN = '/^-?(\d+(\.\d*)?|\.\d+)$/';
 
+/** What stored numbers are compared and totalled as; fine enough for eg 100nF held in farads. */
+const ATTRIBUTE_NUMBER_SQL = 'DECIMAL(40,12)';
+
 /** Id => row, ordered by name. Cached, as the filters and form ask more than once. */
 function attributes(): array
 {
@@ -31,7 +34,7 @@ function attributes(): array
 
     if ($attributes === null) {
         $attributes = array_column(
-            dbAll('SELECT attr_id, attr_name, attr_filterable, attr_numeric, attr_project, attr_unit
+            dbAll('SELECT attr_id, attr_name, attr_filterable, attr_numeric, attr_project, attr_unit, attr_format
                    FROM inv_attributes ORDER BY attr_name asc'),
             null,
             'attr_id'
@@ -61,6 +64,18 @@ function attributeNumericCell(array $row): string
     return $row['attr_numeric'] ? 'Numbers' : 'Text';
 }
 
+/** Matched ignoring case, as an import heading is. */
+function attributeNamed(string $name): ?array
+{
+    foreach (attributes() as $attribute) {
+        if (mb_strtolower($attribute['attr_name']) === mb_strtolower($name)) {
+            return $attribute;
+        }
+    }
+
+    return null;
+}
+
 function isNumericAttribute(array $attribute): bool
 {
     return !empty($attribute['attr_numeric']);
@@ -83,10 +98,17 @@ function attributeOptions(): array
     return array_map('attributeLabel', attributes());
 }
 
-/** Eg "5g". Raw text. */
-function formatAttributeValue(array $attribute, string $value): string
+/** Eg "5g", or "1.5kg" through its format. $value is as stored, or a float such as a total. Raw text. */
+function formatAttributeValue(array $attribute, string|float $value): string
 {
-    return $value . (string)($attribute['attr_unit'] ?? '');
+    $format = attributeFormat($attribute);
+    $unit = (string)($attribute['attr_unit'] ?? '');
+
+    if ($format !== null && (is_float($value) || preg_match(ATTRIBUTE_NUMBER_PATTERN, $value))) {
+        return $format['format']((float)$value, $unit);
+    }
+
+    return (is_float($value) ? formatAttributeNumber($value) : $value) . $unit;
 }
 
 /** Totals keep the detail of small values but drop trailing zeros. */
@@ -97,18 +119,35 @@ function formatAttributeNumber(float $number): string
 
 /**
  * The number in $value with any trailing unit taken off, so "5g" and "5 g"
- * read as 5 when the unit is g. Null when it is not a number.
+ * read as 5 when the unit is g; through its format, "1.5kg" reads as 1500.
+ * Null when it is not a number.
  */
 function attributeNumber(array $attribute, string $value): ?string
 {
-    $value = trim($value);
+    $typed = trim($value);
+    $value = $typed;
     $unit = (string)($attribute['attr_unit'] ?? '');
 
     if ($unit !== '' && mb_strtolower(mb_substr($value, -mb_strlen($unit))) === mb_strtolower($unit)) {
         $value = rtrim(mb_substr($value, 0, -mb_strlen($unit)));
     }
 
-    return preg_match(ATTRIBUTE_NUMBER_PATTERN, $value) ? $value : null;
+    if (preg_match(ATTRIBUTE_NUMBER_PATTERN, $value)) {
+        return $value;
+    }
+
+    $parse = attributeFormat($attribute)['parse'] ?? null;
+    $number = $parse ? $parse($typed, $unit) : null;
+
+    return ($number === null || !is_finite($number)) ? null : plainAttributeNumber($number);
+}
+
+/** A float as ATTRIBUTE_NUMBER_PATTERN text, to the precision ATTRIBUTE_NUMBER_SQL keeps. */
+function plainAttributeNumber(float $number): string
+{
+    $text = rtrim(rtrim(sprintf('%.12F', $number), '0'), '.');
+
+    return ($text === '-0') ? '0' : $text;
 }
 
 /** The value as stored: a numeric attribute's number, or the text as given. Null when invalid. */
@@ -119,9 +158,21 @@ function normaliseAttributeValue(array $attribute, string $value): ?string
 
 function attributeSettingsErrors(array $values): array
 {
-    return ((int)$values['attr_project'] === ATTRIBUTE_PROJECT_TOTAL && !isNumericAttribute($values))
-        ? ['attr_project' => 'Only an attribute whose values are numbers can be totalled.']
-        : [];
+    $errors = [];
+    $format = attributeFormats()[(string)$values['attr_format']] ?? null;
+
+    if ((int)$values['attr_project'] === ATTRIBUTE_PROJECT_TOTAL && !isNumericAttribute($values)) {
+        $errors['attr_project'] = 'Only an attribute whose values are numbers can be totalled.';
+    }
+
+    if ($format !== null && !isNumericAttribute($values)) {
+        $errors['attr_format'] = 'Only an attribute whose values are numbers can have a format.';
+    } elseif ($format !== null && !attributeFormatTakesUnit($format, $values)) {
+        $errors['attr_unit'] = escapeHtml($format['label']) . ' needs the unit to be one of: '
+            . escapeHtml(implode(', ', $format['units'])) . '.';
+    }
+
+    return $errors;
 }
 
 /** A form, an import or an edit to the attribute itself all reject the same values. */
@@ -276,7 +327,8 @@ function writeItemAttributes($itemId, array $values): void
 function fetchItemAttributes($itemId): array
 {
     return dbAll(
-        'SELECT a.attr_id, a.attr_name, a.attr_filterable, a.attr_numeric, a.attr_project, a.attr_unit, ia.attr_value
+        'SELECT a.attr_id, a.attr_name, a.attr_filterable, a.attr_numeric, a.attr_project, a.attr_unit, a.attr_format,
+                ia.attr_value
          FROM inv_item_attributes ia
          INNER JOIN inv_attributes a ON a.attr_id = ia.attr_id
          WHERE ia.item_id = :item_id
@@ -409,7 +461,7 @@ function attributeFilterClauses(): array
 
             foreach (['min' => '>=', 'max' => '<='] as $end => $operator) {
                 if ($filter[$end] !== null) {
-                    $match[] = 'CAST(fia.attr_value AS DECIMAL(30,6)) ' . $operator . ' :attr_' . $end . '_' . $id;
+                    $match[] = 'CAST(fia.attr_value AS ' . ATTRIBUTE_NUMBER_SQL . ') ' . $operator . ' :attr_' . $end . '_' . $id;
                     $params['attr_' . $end . '_' . $id] = $filter[$end];
                 }
             }
@@ -520,20 +572,30 @@ function renderAttributeFilters(?string $kind): void
     }
 }
 
-/** From and to boxes, their placeholders giving the range held, eg "From 2". The label carries the unit. */
+/**
+ * From and to boxes, their placeholders giving the range held, eg "From 2".
+ * The label carries the unit. With a format they take text, eg "1.5kg", and
+ * keep it as typed.
+ */
 function attributeRangeInputs(array $attribute, array $values, ?array $selected): string
 {
     $id = (int)$attribute['attr_id'];
+    $formatted = attributeFormat($attribute) !== null;
     $numbers = array_map('floatval', $values);
     $held = ['min' => $numbers ? min($numbers) : null, 'max' => $numbers ? max($numbers) : null];
     $html = '';
 
     foreach (['min' => 'from', 'max' => 'to'] as $end => $word) {
-        $placeholder = ucfirst($word) . ($held[$end] === null ? '' : ' ' . formatAttributeNumber($held[$end]));
+        $placeholder = ucfirst($word) . ($held[$end] === null ? '' : ' '
+            . ($formatted ? formatAttributeValue($attribute, $held[$end]) : formatAttributeNumber($held[$end])));
+        $value = (($selected[$end] ?? null) !== null && $formatted)
+            ? trim((string)$_GET[ATTRIBUTE_FILTER_PARAM][$id][$end])
+            : ($selected[$end] ?? '');
 
-        $html .= '<input type="number" step="any" name="' . ATTRIBUTE_FILTER_PARAM . '[' . $id . '][' . $end . ']"'
+        $html .= '<input type="' . ($formatted ? 'text' : 'number" step="any') . '"'
+            . ' name="' . ATTRIBUTE_FILTER_PARAM . '[' . $id . '][' . $end . ']"'
             . ($end === 'min' ? ' id="filter_attr_' . $id . '"' : '')
-            . ' value="' . escapeHtml($selected[$end] ?? '') . '"'
+            . ' value="' . escapeHtml($value) . '"'
             . ' placeholder="' . escapeHtml($placeholder) . '" aria-label="' . escapeHtml($attribute['attr_name'] . ' ' . $word) . '">';
     }
 

@@ -393,3 +393,8 @@ ALTER TABLE `inv_attributes`
   ADD COLUMN IF NOT EXISTS `attr_numeric` tinyint(1) NOT NULL DEFAULT 0 AFTER `attr_filterable`;
 
 UPDATE `inv_attributes` SET `attr_numeric` = 1 WHERE `attr_project` = 2;
+
+-- Formats: a file in inc/formats/ showing and reading a numeric attribute's
+-- values, eg 1500g as 1.5kg.
+ALTER TABLE `inv_attributes`
+  ADD COLUMN IF NOT EXISTS `attr_format` varchar(40) DEFAULT NULL AFTER `attr_unit`;

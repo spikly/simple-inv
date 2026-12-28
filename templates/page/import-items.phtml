@@ -84,7 +84,8 @@ renderTable(
             escapeHtml($row['status']),
             $row['type'] === 'tool' ? '-' : escapeHtml($row['quantity'] !== '' ? $row['quantity'] : '1'),
             escapeHtml(implode(', ', array_map(
-                static fn ($name, $value) => $name . ': ' . $value,
+                static fn ($name, $value) => $name . ': '
+                    . (($attribute = attributeNamed($name)) ? formatAttributeValue($attribute, $value) : $value),
                 array_keys($row['attributes']),
                 $row['attributes']
             ))),

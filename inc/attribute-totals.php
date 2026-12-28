@@ -29,7 +29,7 @@ function fetchAttributeTotals(string $where, array $params, bool $perAssembly = 
 
     $rows = dbAll(
         'SELECT ai.assembly_id, a.attr_id,
-                SUM(CAST(ia.attr_value AS DECIMAL(30,6)) * ai.quantity_required) AS total,
+                SUM(CAST(ia.attr_value AS ' . ATTRIBUTE_NUMBER_SQL . ') * ai.quantity_required) AS total,
                 COUNT(*) AS line_count,
                 COUNT(ia.item_id) AS valued_count
          FROM inv_assembly_items ai
@@ -79,7 +79,7 @@ function attributeTotalHtml(array $attribute, ?array $total): string
 
     $missing = $total['lines'] - $total['valued'];
 
-    return escapeHtml(formatAttributeValue($attribute, formatAttributeNumber($total['total'])))
+    return escapeHtml(formatAttributeValue($attribute, (float)$total['total']))
         . ($missing > 0
             ? '<small class="row-note">' . $missing . ' ' . ($missing === 1 ? 'part has' : 'parts have')
                 . ' no ' . escapeHtml(mb_strtolower($attribute['attr_name'])) . '</small>'
@@ -105,6 +105,6 @@ function assemblyItemAttributeCell(array $attribute, ?string $value, $quantity):
         return escapeHtml(formatAttributeValue($attribute, $value));
     }
 
-    return escapeHtml(formatAttributeValue($attribute, formatAttributeNumber((float)$value * (float)$quantity)))
+    return escapeHtml(formatAttributeValue($attribute, (float)$value * (float)$quantity))
         . '<small class="row-note">' . escapeHtml(formatAttributeValue($attribute, $value)) . ' each</small>';
 }
