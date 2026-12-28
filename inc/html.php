@@ -64,9 +64,10 @@ function formMessage($formMessage): void
     template('form/message', compact('messages', 'status'));
 }
 
-function filterField(string $id, string $label, string $control, string $class = ''): void
+/** $showLabel puts the label on screen, as in the filters panel; otherwise it is for screen readers. */
+function filterField(string $id, string $label, string $control, string $class = '', bool $showLabel = false): void
 {
-    template('filter/field', compact('id', 'label', 'control', 'class'));
+    template('filter/field', compact('id', 'label', 'control', 'class', 'showLabel'));
 }
 
 function filterActions(string $page, bool $hasFilters, string $label = 'Filter'): void
@@ -288,26 +289,60 @@ function stockCell(array $item): string
         . escapeHtml($item['unit_symbol'] ?? '') . '</span>';
 }
 
-function renderDashboardSearch(): void
+/** $chips is from itemFilterSummary(). */
+function renderItemFilters(array $applied, array $chips, ?string $kind = null, string $page = 'items'): void
 {
-    $search = (string)queryParam('q');
-
-    template('filter/dashboard-search', [
-        'search'     => $search,
-        'hasFilters' => $search !== '' || (string)queryParam('kind') !== '',
+    template('filter/item-filters', [
+        'page'       => $page,
+        'search'     => trim((string)queryParam('q')),
+        'kind'       => $kind,
+        'chips'      => $chips,
+        // A chosen category already settles the kind.
+        'inCategory' => in_array('category', $applied, true),
     ]);
 }
 
-function renderItemFilters(array $applied, ?string $kind = null, string $page = 'items'): void
+/** This page without the filter at $param (see itemFilterSummary()), back on page 1. */
+function filterRemovalUrl(array $param): string
 {
-    $search = (string)queryParam('q');
+    $params = $_GET;
+    unset($params['p']);
 
-    template('filter/item-filters', [
-        'page'       => $page,
-        'search'     => $search,
-        'kind'       => $kind,
-        // A chosen category already settles the kind.
-        'inCategory' => in_array('category', $applied, true),
-        'hasFilters' => (bool)$applied || $search !== '' || (string)queryParam('kind') !== '' || attributeFilters(),
+    if (count($param) === 2) {
+        unset($params[$param[0]][$param[1]]);
+    } else {
+        unset($params[$param[0]]);
+    }
+
+    return 'index.php?' . http_build_query($params);
+}
+
+/**
+ * The header search. On a parts or tools listing it searches that listing,
+ * keeping its filters; anywhere else it searches both.
+ */
+function renderHeaderSearch(string $currentPage): void
+{
+    $listings = ['all-parts' => 'part', 'all-tools' => 'tool', 'all-items' => null];
+    $onListing = array_key_exists($currentPage, $listings);
+    $kind = $onListing ? $listings[$currentPage] : null;
+    $keep = [];
+
+    if ($onListing) {
+        $params = $_GET;
+        unset($params['page'], $params['q'], $params['p']);
+
+        // Flattened, so eg attr[5][min] becomes one hidden input.
+        foreach (array_filter(explode('&', http_build_query($params))) as $pair) {
+            [$name, $value] = array_map('urldecode', explode('=', $pair, 2) + [1 => '']);
+            $keep[$name] = $value;
+        }
+    }
+
+    template('filter/header-search', [
+        'page'        => itemTypePage($kind),
+        'search'      => $onListing ? (string)queryParam('q') : '',
+        'keep'        => $keep,
+        'placeholder' => 'Search ' . ($kind === null ? 'parts and tools' : strtolower(ITEM_TYPE_PLURALS[$kind])),
     ]);
 }

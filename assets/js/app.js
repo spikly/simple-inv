@@ -35,8 +35,8 @@ document.addEventListener("DOMContentLoaded", function()
         makeSelectAll(box);
     });
 
-    document.querySelectorAll(".filter-bar[data-collapsible]").forEach(bar => {
-        makeCollapsibleFilters(bar);
+    document.querySelectorAll("details.filter-panel").forEach(panel => {
+        makeFilterPanel(panel);
     });
 
     const attributePicker = document.getElementById("item_attribute");
@@ -248,16 +248,20 @@ function makeSelectAll(box) {
     reflect();
 }
 
-/** On mobile, tuck the dropdowns behind a toggle so only the search shows. */
-function makeCollapsibleFilters(bar) {
-    const toggle = bar.querySelector(".filter-toggle");
+/** The filters dropdown closes on a click outside it, or Escape. */
+function makeFilterPanel(panel) {
+    document.addEventListener("click", event => {
+        if (panel.open && !panel.contains(event.target)) {
+            panel.open = false;
+        }
+    });
 
-    bar.classList.add("is-collapsible");
-    toggle.hidden = false;
-
-    toggle.addEventListener("click", () => {
-        const expanded = bar.classList.toggle("is-expanded");
-        toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+    panel.addEventListener("keydown", event => {
+        // An open searchable select handles its own Escape first.
+        if (event.key === "Escape" && panel.open && !event.defaultPrevented) {
+            panel.open = false;
+            panel.querySelector("summary").focus();
+        }
     });
 }
 

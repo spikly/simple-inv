@@ -1,47 +1,42 @@
 <?php
 /**
- * One dropdown per taxonomy and filterable attribute plus a search, combined with AND.
+ * A Filters button opening a panel of every filter, beside a chip per filter in
+ * force. Filters combine with AND; the header's search is kept when applying.
  *
  * @var string  $page
  * @var string  $search
  * @var ?string $kind       Kind the page is pinned to, or null for the mixed listing.
+ * @var array   $chips      From itemFilterSummary().
  * @var bool    $inCategory A chosen category already fixes the kind.
- * @var bool    $hasFilters Whether to offer Clear.
  */
-?>
-<form method="get" class="filter-bar" data-collapsible>
-    <input type="hidden" name="page" value="<?php echo $page; ?>">
-<?php
-filterField(
-    'q',
-    'Search',
-    '<input type="search" name="q" id="q" value="' . escapeHtml($search)
-        . '" placeholder="Search name, part number or notes">',
-    'filter-search'
-);
 
-// Dropdowns already in use, shown on the mobile toggle while they're hidden.
-// The kind counts only when it has a dropdown of its own below.
-$showKind = ($kind === null && !$inCategory);
-$active = count(array_filter(
-    array_merge($showKind ? ['kind'] : [], array_column(itemTaxonomies(), 'param')),
-    fn($param) => (string)queryParam($param) !== ''
-)) + count(attributeFilters());
-?>
-    <button type="button" class="filter-toggle" aria-expanded="false" hidden>
-        Filters<?php if ($active): ?> (<?php echo $active; ?>)<?php endif; ?>
-    </button>
-<?php
+// The search is set from the header, so is not counted as one of the panel's.
+$active = count(array_filter($chips, static fn ($chip) => $chip['param'] !== ['q']));
 
-if ($showKind) {
+ob_start();
+renderAttributeFilters($kind);
+$attributeFields = ob_get_clean();
+?>
+<div class="filter-bar item-filter-bar">
+    <details class="filter-panel">
+        <summary class="filter-panel-toggle">Filters<?php if ($active): ?> <span class="filter-count"><?php echo $active; ?></span><?php endif; ?></summary>
+        <form method="get" class="filter-panel-body">
+            <input type="hidden" name="page" value="<?php echo $page; ?>">
+<?php if ($search !== ''): ?>
+            <input type="hidden" name="q" value="<?php echo escapeHtml($search); ?>">
+<?php endif; ?>
+            <fieldset class="filter-group">
+                <legend>Filter By</legend>
+                <div class="filter-grid">
+<?php
+if ($kind === null && !$inCategory) {
     filterField(
         'filter_kind',
         'Type',
-        '<select name="kind" id="filter_kind">'
-            . '<option value="">Any Type</option>'
-            . selectOptions(ITEM_TYPES, queryParam('kind'))
-            . '</select>',
-        'filter-option'
+        '<select name="kind" id="filter_kind"><option value="">Any</option>'
+            . selectOptions(ITEM_TYPES, queryParam('kind')) . '</select>',
+        '',
+        true
     );
 }
 
@@ -49,24 +44,47 @@ foreach (itemTaxonomies() as $key => $tax) {
     $id = 'filter_' . $tax['param'];
 
     // On a listing pinned to one kind, the other kind's categories match nothing.
-    $options = ($key === 'category' && $kind !== null)
-        ? categoryOptions($kind)
-        : taxonomyOptions($key);
+    $options = ($key === 'category' && $kind !== null) ? categoryOptions($kind) : taxonomyOptions($key);
 
-    // "Any ..." doubles as the label; the bar has no headings.
     filterField(
         $id,
         $tax['label'],
-        '<select name="' . $tax['param'] . '" id="' . $id . '">'
-            . '<option value="">Any ' . $tax['label'] . '</option>'
-            . selectOptions($options, queryParam($tax['param']))
-            . '</select>',
-        'filter-option'
+        '<select name="' . $tax['param'] . '" id="' . $id . '"><option value="">Any</option>'
+            . selectOptions($options, queryParam($tax['param'])) . '</select>',
+        '',
+        true
     );
 }
-
-renderAttributeFilters($kind);
-
-filterActions($page, $hasFilters);
 ?>
-</form>
+                </div>
+            </fieldset>
+<?php if ($attributeFields !== ''): ?>
+            <fieldset class="filter-group">
+                <legend>Attributes</legend>
+                <div class="filter-grid">
+<?php echo $attributeFields; ?>
+                </div>
+            </fieldset>
+<?php endif; ?>
+            <p class="filter-panel-actions">
+                <input type="submit" value="Apply Filters">
+<?php if ($chips): ?>
+                <a href="index.php?page=<?php echo $page; ?>" class="filter-clear">Clear all</a>
+<?php endif; ?>
+            </p>
+        </form>
+    </details>
+<?php if ($chips): ?>
+    <ul class="filter-chips" aria-label="Filters in force">
+<?php foreach ($chips as $chip): ?>
+        <li class="filter-chip">
+            <span><?php echo $chip['label']; ?></span>
+            <a href="<?php echo escapeHtml(filterRemovalUrl($chip['param'])); ?>" class="filter-chip-remove" aria-label="Remove <?php
+                echo escapeHtml(html_entity_decode(strip_tags($chip['label']), ENT_QUOTES));
+            ?>">&times;</a>
+        </li>
+<?php endforeach; ?>
+    </ul>
+    <a href="index.php?page=<?php echo $page; ?>" class="filter-clear">Clear all</a>
+<?php endif; ?>
+</div>

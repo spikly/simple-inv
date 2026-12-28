@@ -359,7 +359,7 @@ function itemsIndexPage(?string $type): void
     [$where, $params, $applied, $kind, $rank] = itemFilters($type);
 
     $noun = ($type === null) ? 'Items' : ITEM_TYPE_PLURALS[$type];
-    [$badges, $query] = itemFilterSummary($applied, $params, $type, $kind);
+    [$chips, $query] = itemFilterSummary($applied, $params, $type, $kind);
     $formMessage = takeFlash();
     $selected = [];
     $bulk = ['action' => '', 'values' => [], 'all' => false];
@@ -412,7 +412,7 @@ function itemsIndexPage(?string $type): void
         'slice'       => $slice,
         'applied'     => $applied,
         'noun'        => $noun,
-        'badges'      => $badges,
+        'chips'       => $chips,
         'links'       => $links,
         'columns'     => itemListingColumns($type, $selected),
         'formMessage' => $formMessage,
@@ -421,12 +421,14 @@ function itemsIndexPage(?string $type): void
 }
 
 /**
- * Returns [badges, query string for export and labels]. A pinned page has no
- * Type badge, as it would repeat the heading.
+ * Returns [chips, query string for export and labels]. Each chip is
+ * ['label' => raw HTML, 'param' => query string path that removes it, eg
+ * ['brand_id'] or ['attr', 5]]. A pinned page has no Type chip, as it would
+ * repeat the heading.
  */
 function itemFilterSummary(array $applied, array $params, ?string $pinnedKind, ?string $kind): array
 {
-    $badges = [];
+    $chips = [];
     $query = '';
 
     foreach ($applied as $key) {
@@ -437,52 +439,47 @@ function itemFilterSummary(array $applied, array $params, ?string $pinnedKind, ?
             ? locationBreadcrumb($id)
             : escapeHtml(taxonomyName($key, $id) ?? 'unknown');
 
-        $badges[] = '<span>' . $tax['label'] . ': ' . $name . '</span>';
+        $chips[] = ['label' => $tax['label'] . ': ' . $name, 'param' => [$tax['param']]];
         $query .= '&amp;' . $tax['param'] . '=' . escapeHtml(urlencode($id));
     }
 
-    [$attributeBadges, $attributeQuery] = attributeFilterSummary();
-    $badges = array_merge($badges, $attributeBadges);
+    [$attributeChips, $attributeQuery] = attributeFilterSummary();
+    $chips = array_merge($chips, $attributeChips);
     $query .= $attributeQuery;
 
     $search = trim((string)queryParam('q'));
 
     if ($search !== '') {
-        $badges[] = '<span>Search: ' . escapeHtml($search) . '</span>';
+        $chips[] = ['label' => 'Search: ' . escapeHtml($search), 'param' => ['q']];
         $query .= '&amp;q=' . urlencode($search);
     }
 
     if ($kind !== null) {
         if ($pinnedKind === null) {
-            $badges[] = '<span>Type: ' . ITEM_TYPES[$kind] . '</span>';
+            $chips[] = ['label' => 'Type: ' . ITEM_TYPES[$kind], 'param' => ['kind']];
         }
 
         // The labels page has a ?type= of its own, hence ?kind=.
         $query .= '&amp;kind=' . $kind;
     }
 
-    return [$badges ? ' ' . implode(' ', $badges) : '', $query];
+    return [$chips, $query];
 }
 
 /** Unnamed, so never submitted. */
 const ITEM_SELECT_HEADING = '<input type="checkbox" class="select-all" aria-label="Select every row on this page">';
 
-/**
- * Heading => cell function. $selected is the item ids to show ticked, or null
- * for a listing with no bulk actions bar, which gets no tick boxes.
- */
-function itemListingColumns(?string $type, ?array $selected = []): array
+/** Heading => cell function. $selected is the item ids to show ticked. */
+function itemListingColumns(?string $type, array $selected = []): array
 {
-    $columns = [];
-
-    if ($selected !== null) {
-        // The bar's form sits outside the table.
-        $columns[ITEM_SELECT_HEADING] = function (array $item) use ($selected) {
+    $columns = [
+        // The bulk bar's form sits outside the table.
+        ITEM_SELECT_HEADING => function (array $item) use ($selected) {
             return '<input type="checkbox" name="item_ids[]" value="' . (int)$item['item_id'] . '"'
                 . ' form="bulk-items" aria-label="Select ' . escapeHtml($item['item_name']) . '"'
                 . (in_array((int)$item['item_id'], $selected, true) ? ' checked' : '') . '>';
-        };
-    }
+        },
+    ];
 
     $columns += [
         '' => function (array $item) {

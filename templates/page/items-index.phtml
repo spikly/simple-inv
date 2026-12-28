@@ -5,17 +5,17 @@
  * @var array   $slice   From paginate().
  * @var array   $applied Taxonomy filters in force.
  * @var string  $noun
- * @var string  $badges  Raw HTML filter badges for the heading.
+ * @var array   $chips   Filters in force; see itemFilterSummary().
  * @var array   $links   Heading links, label => href.
  * @var array   $columns Heading => function giving that heading's cell.
  * @var mixed   $formMessage
  * @var array   $bulk    See item/bulk-bar.
  */
 
-pageHeader($noun . countBadge($slice['total'], $badges), $links);
+pageHeader($noun . countBadge($slice['total']), $links);
 
 formMessage($formMessage);
-renderItemFilters($applied, $type, itemTypePage($type));
+renderItemFilters($applied, $chips, $type, itemTypePage($type));
 
 if (!$items): ?>
 <p>No <?php echo strtolower($noun); ?> match.</p>

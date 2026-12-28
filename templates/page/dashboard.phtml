@@ -8,7 +8,6 @@
  * @var array  $openProjects
  * @var array  $recent        Latest items added.
  * @var int    $rowLimit      Rows per section.
- * @var ?array $results       Search results, or null if no search.
  */
 
 $topOf = static function (array $rows) use ($rowLimit) {
@@ -47,21 +46,6 @@ pageHeader('Dashboard', [
 ]);
 
 formMessage(takeFlash());
-renderDashboardSearch();
-
-if ($results !== null):
-    sectionHeader(
-        'Search Results' . countBadge($results['slice']['total'], $results['badges']),
-        $results['links']
-    );
-
-    if ($results['items']) {
-        renderItemTable($results['items'], $results['columns']);
-        renderPagination($results['slice'], strtolower($results['noun']));
-    } else {
-        echo '<p>No ' . strtolower($results['noun']) . " match.</p>\n";
-    }
-endif;
 ?>
 <div class="item-property-container">
 <?php

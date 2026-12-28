@@ -443,19 +443,22 @@ function attributeFilterText(array $attribute, $filter): string
     return ($min !== null) ? $min . ' or more' : $max . ' or less';
 }
 
-/** Returns [badges, query string]. */
+/** Returns [chips, query string]; see itemFilterSummary(). */
 function attributeFilterSummary(): array
 {
-    $badges = [];
+    $chips = [];
     $filters = attributeFilters();
 
     foreach ($filters as $id => $filter) {
-        $badges[] = '<span>' . escapeHtml(attributes()[$id]['attr_name']) . ': '
-            . escapeHtml(attributeFilterText(attributes()[$id], $filter)) . '</span>';
+        $chips[] = [
+            'label' => escapeHtml(attributes()[$id]['attr_name']) . ': '
+                . escapeHtml(attributeFilterText(attributes()[$id], $filter)),
+            'param' => [ATTRIBUTE_FILTER_PARAM, $id],
+        ];
     }
 
     return [
-        $badges,
+        $chips,
         $filters ? '&amp;' . escapeHtml(http_build_query([ATTRIBUTE_FILTER_PARAM => $filters])) : '',
     ];
 }
@@ -471,7 +474,7 @@ function attributeFilterUrl(array $attribute, string $value, ?string $kind): str
     ]);
 }
 
-/** One control per filterable attribute in use on this listing: a dropdown, or a range for numbers. */
+/** One labelled control per filterable attribute in use on this listing: a dropdown, or a range for numbers. */
 function renderAttributeFilters(?string $kind): void
 {
     $selected = attributeFilters();
@@ -491,10 +494,10 @@ function renderAttributeFilters(?string $kind): void
 
     foreach (array_intersect_key(attributes(), $values) as $id => $attribute) {
         $fieldId = 'filter_attr_' . $id;
-        $name = escapeHtml($attribute['attr_name']);
+        $name = escapeHtml(attributeLabel($attribute));
 
         if (isNumericAttribute($attribute)) {
-            filterField($fieldId, $name . ' from', attributeRangeInputs($attribute, $values[$id], $selected[$id] ?? null), 'filter-option filter-wide');
+            filterField($fieldId, $name, attributeRangeInputs($attribute, $values[$id], $selected[$id] ?? null), '', true);
             continue;
         }
 
@@ -502,7 +505,7 @@ function renderAttributeFilters(?string $kind): void
             $fieldId,
             $name,
             '<select name="' . ATTRIBUTE_FILTER_PARAM . '[' . $id . ']" id="' . $fieldId . '">'
-                . '<option value="">Any ' . $name . '</option>'
+                . '<option value="">Any</option>'
                 . selectOptions(
                     array_combine($values[$id], array_map(
                         static fn ($value) => formatAttributeValue($attribute, $value),
@@ -511,12 +514,13 @@ function renderAttributeFilters(?string $kind): void
                     $selected[$id] ?? ''
                 )
                 . '</select>',
-            'filter-option'
+            '',
+            true
         );
     }
 }
 
-/** From and to boxes, their placeholders giving the range held, eg "Weight from 2g". */
+/** From and to boxes, their placeholders giving the range held, eg "From 2". The label carries the unit. */
 function attributeRangeInputs(array $attribute, array $values, ?array $selected): string
 {
     $id = (int)$attribute['attr_id'];
@@ -525,8 +529,7 @@ function attributeRangeInputs(array $attribute, array $values, ?array $selected)
     $html = '';
 
     foreach (['min' => 'from', 'max' => 'to'] as $end => $word) {
-        $placeholder = $attribute['attr_name'] . ' ' . $word
-            . ($held[$end] === null ? '' : ' ' . formatAttributeValue($attribute, formatAttributeNumber($held[$end])));
+        $placeholder = ucfirst($word) . ($held[$end] === null ? '' : ' ' . formatAttributeNumber($held[$end]));
 
         $html .= '<input type="number" step="any" name="' . ATTRIBUTE_FILTER_PARAM . '[' . $id . '][' . $end . ']"'
             . ($end === 'min' ? ' id="filter_attr_' . $id . '"' : '')

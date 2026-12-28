@@ -1,0 +1,19 @@
+<?php
+/**
+ * @var string $page        Listing searched.
+ * @var string $search
+ * @var array  $keep        Filters kept as hidden inputs, name => value.
+ * @var string $placeholder
+ */
+?>
+<form method="get" action="index.php" class="header-search" role="search">
+    <input type="hidden" name="page" value="<?php echo escapeHtml($page); ?>">
+<?php foreach ($keep as $name => $value): ?>
+    <input type="hidden" name="<?php echo escapeHtml($name); ?>" value="<?php echo escapeHtml($value); ?>">
+<?php endforeach; ?>
+    <label for="header_q" class="visually-hidden"><?php echo escapeHtml($placeholder); ?></label>
+    <input type="search" name="q" id="header_q" value="<?php echo escapeHtml($search); ?>" placeholder="<?php
+        echo escapeHtml($placeholder);
+    ?>" title="Searches names, part numbers, colours and notes">
+    <button type="submit">Search</button>
+</form>

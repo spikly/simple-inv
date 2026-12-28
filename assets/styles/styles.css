@@ -103,6 +103,46 @@ header {
     align-items: center;
 }
 
+/* Title, search, and an empty column the width of the title's, so the search
+   sits in the middle; a long title pushes it right rather than overlapping. */
+header .container {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 560px) 1fr;
+    align-items: center;
+    gap: 12px 24px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.header-search {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+}
+
+.header-search input[type="search"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 13px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.header-search input[type="search"]:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+@media (max-width: 699px) {
+    header .container {
+        grid-template-columns: 1fr;
+    }
+}
+
 .flex-nav {
     padding: 0 0 14px;
     margin: 0 0 28px;
@@ -1253,10 +1293,6 @@ textarea:focus-visible {
 }
 
 /* A number attribute's from and to boxes, side by side in one field. */
-.filter-bar .filter-wide {
-    flex: 2 1 260px;
-}
-
 .filter-bar .filter-range {
     display: flex;
     gap: 6px;
@@ -1300,36 +1336,164 @@ textarea:focus-visible {
     .filter-bar .filter-actions input[type="submit"] {
         flex: 1 1 auto;
     }
-
-    /* app.js adds is-collapsible, so without it every dropdown stays visible. */
-    .filter-bar.is-collapsible:not(.is-expanded) .filter-option {
-        display: none;
-    }
-
-    .filter-bar.is-collapsible .filter-toggle {
-        display: block;
-    }
-
-    .filter-bar.is-collapsible .filter-actions {
-        flex-basis: 0;
-    }
 }
 
-/* Mobile only; see the media query above. */
-.filter-bar .filter-toggle {
-    display: none;
-    flex: 1 1 0;
+/* ---------------------------------------------------------
+   Parts and tools filters: a button opening a panel, and chips
+   --------------------------------------------------------- */
+
+.item-filter-bar {
+    position: relative;
+    align-items: flex-start;
 }
 
-button.filter-toggle:not(.searchable-select__button) {
-    min-height: 44px;
+.filter-panel-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
     border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
     background: var(--color-surface);
-    color: #111827;
+    box-shadow: var(--shadow-sm);
+    font-size: 1.4rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
 }
 
-button.filter-toggle:not(.searchable-select__button):hover {
+.filter-panel-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.filter-panel-toggle::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: -3px 0 0 2px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+
+.filter-panel[open] .filter-panel-toggle::after {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+}
+
+.filter-panel-toggle:hover {
     background: var(--color-surface-muted);
+}
+
+.filter-count {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: #ffffff;
+    font-size: 1.2rem;
+}
+
+/* Over the table rather than pushing it down. Not a scroll box of its own, so
+   an open dropdown inside is never cut off; the page scrolls instead. */
+.filter-panel-body {
+    position: absolute;
+    top: calc(100% - 16px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 20px 22px 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.filter-group {
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+}
+
+.filter-group legend {
+    margin: 0 0 10px;
+    padding: 0;
+    color: var(--color-text-muted);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+    gap: 14px 16px;
+}
+
+.filter-grid .filter-field label {
+    margin-bottom: 5px;
+}
+
+.filter-panel-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin: 0 -22px;
+    padding: 12px 22px 16px;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 40px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface-muted);
+    font-size: 1.3rem;
+}
+
+.filter-chip a:not(.filter-chip-remove) {
+    color: inherit;
+}
+
+.filter-chip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    color: var(--color-text-muted);
+    font-size: 1.8rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.filter-chip-remove:hover {
+    background: var(--color-border);
+    color: var(--color-text);
+}
+
+.item-filter-bar > .filter-clear {
+    align-self: center;
 }
 
 /* =========================================================
