@@ -195,6 +195,7 @@ function taxonomies(): array
                 'options' => ['1' => 'Used as a Filter', '0' => 'Not a Filter'],
             ],
             'nameCell'       => 'attributeNameCell',
+            'details'        => 'renderAttributeValueCounts',
             'options'        => 'attributeOptions',
             'validate'       => 'attributeSettingsErrors',
             'guard'          => 'attributeNumberGuard',

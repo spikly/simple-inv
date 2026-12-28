@@ -25,6 +25,11 @@ if (isset($tax['notice'])) {
 
 taxonomyForm($tax, 'edit', $values, $formMessage, [], $editId);
 
+// Eg an attribute's values, shown as stored rather than as a rejected save left them.
+if (isset($tax['details'])) {
+    $tax['details']($row);
+}
+
 if ($inUse > 0 && empty($tax['deleteCascades'])):
     sectionHeader('Delete ' . $tax['label']); ?>
 <p>

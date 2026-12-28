@@ -1709,7 +1709,7 @@ button.bulk-bar-scope:not(.searchable-select__button):hover {
 }
 
 .bulk-bar-action {
-    flex: 0 1 620px;
+    flex: 0 1 760px;
 }
 
 .bulk-bar-action > .searchable-select,
@@ -1722,16 +1722,32 @@ button.bulk-bar-scope:not(.searchable-select__button):hover {
 /* The dropdown and, for Set attribute, the value box beside it. */
 .bulk-bar-field {
     display: flex;
+    flex-grow: 2;
     gap: 8px;
+    align-items: center;
+}
+
+/* Attribute and value share the space evenly. */
+.bulk-bar-field input[type="text"],
+.bulk-bar-field .searchable-select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+}
+
+/* Every control in the bar the same height, so they line up. */
+.bulk-bar .searchable-select__button,
+.bulk-bar-field input[type="text"],
+.bulk-bar input[type="submit"] {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
 }
 
 .bulk-bar-field input[type="text"] {
-    flex: 1 1 140px;
-    min-width: 0;
-}
-
-.bulk-bar-field .searchable-select {
-    max-width: none;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 1.5rem;
 }
 
 /* Open upwards, as the bar sits at the foot of the screen. */

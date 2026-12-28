@@ -625,3 +625,45 @@ function renderItemAttributes(array $attributes, string $type): void
 {
     template('item/attributes', compact('attributes', 'type'));
 }
+
+/** Each distinct value held with how many items hold it: numbers in order, text naturally (M3 before M10). */
+function attributeValueCounts($id, bool $numeric): array
+{
+    $rows = dbAll(
+        'SELECT attr_value, COUNT(*) AS item_count
+         FROM inv_item_attributes
+         WHERE attr_id = :id
+         GROUP BY attr_value',
+        ['id' => $id]
+    );
+
+    usort($rows, $numeric
+        ? static fn ($a, $b) => (float)$a['attr_value'] <=> (float)$b['attr_value']
+        : static fn ($a, $b) => strnatcasecmp($a['attr_value'], $b['attr_value']));
+
+    return $rows;
+}
+
+/** The edit page's Values section. A filterable attribute's counts link to the items holding that value. */
+function renderAttributeValueCounts(array $attribute): void
+{
+    $rows = attributeValueCounts($attribute['attr_id'], isNumericAttribute($attribute));
+
+    sectionHeader('Values' . countBadge(count($rows)));
+
+    if (!$rows) {
+        echo '<p>No items hold this attribute yet.</p>';
+        return;
+    }
+
+    renderTable(['Value', 'Items'], $rows, static function (array $row) use ($attribute) {
+        $count = (int)$row['item_count'];
+
+        return [
+            escapeHtml(formatAttributeValue($attribute, $row['attr_value'])),
+            $attribute['attr_filterable']
+                ? '<a href="' . escapeHtml(attributeFilterUrl($attribute, $row['attr_value'], null)) . '">' . $count . '</a>'
+                : $count,
+        ];
+    });
+}
