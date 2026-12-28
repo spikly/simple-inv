@@ -49,7 +49,7 @@ $properties = [
 <?php endif; ?>
     </p>
     <div class="item-overview-main">
-<div class="item-property-container">
+<div class="item-property-container<?php echo $type === 'tool' ? ' fit-content' : ''; ?>">
     <?php
 
     if ($type === 'tool') {

@@ -658,6 +658,16 @@ progress::-moz-progress-bar {
     gap: 12px;
 }
 
+.item-property-container.fit-content {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.fit-content .item-property {
+    min-width: min(170px, 100%);
+    max-width: 100%;
+}
+
 .item-property-container + form {
     margin-top: 20px;
 }
