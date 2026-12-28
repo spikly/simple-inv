@@ -380,3 +380,9 @@ CREATE TABLE IF NOT EXISTS `inv_item_attributes` (
   CONSTRAINT `fk_item_attr_item` FOREIGN KEY (`item_id`) REFERENCES `inv_items` (`item_id`) ON DELETE CASCADE,
   CONSTRAINT `fk_item_attr_attr` FOREIGN KEY (`attr_id`) REFERENCES `inv_attributes` (`attr_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Attributes shown, and maybe totalled, on project assemblies: 0 no, 1 shown,
+-- 2 shown and totalled. The unit is shown after each value.
+ALTER TABLE `inv_attributes`
+  ADD COLUMN IF NOT EXISTS `attr_project` tinyint(1) NOT NULL DEFAULT 0 AFTER `attr_filterable`,
+  ADD COLUMN IF NOT EXISTS `attr_unit` varchar(20) DEFAULT NULL AFTER `attr_project`;

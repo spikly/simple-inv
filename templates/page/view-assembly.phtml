@@ -2,6 +2,8 @@
 /**
  * @var mixed  $assembly    Assembly row, or false if not found.
  * @var array  $items       Parts on this page.
+ * @var array  $attributeValues Item id => attribute id => value, for those parts.
+ * @var array  $attributeTotals Totalled attributes across the whole assembly.
  * @var array  $slice
  * @var int    $assemblyId
  * @var mixed  $formMessage Last result, or false.
@@ -25,18 +27,30 @@ if ($assembly['assembly_description']) {
     notesBox($assembly['assembly_description']);
 }
 
+if ($attributeTotals): ?>
+<div class="item-property-container">
+    <?php renderAttributeTotalTiles($attributeTotals); ?>
+</div>
+<?php endif;
+
 sectionHeader('Parts' . countBadge($slice['total']));
 
 if ($items):
+    $attributes = projectAttributes();
+
     renderTable(
-        ['Item', 'Required', 'Allocated', 'Installed', 'Remaining', ''],
+        array_merge(
+            ['Item', 'Required', 'Allocated', 'Installed', 'Remaining'],
+            array_map(static fn ($attribute) => escapeHtml($attribute['attr_name']), array_values($attributes)),
+            ['']
+        ),
         $items,
-        static function ($item) {
+        static function ($item) use ($attributes, $attributeValues) {
             // $short is what stock could not cover, flagged on this row.
             $outstanding = max(0, (float)$item['quantity_required'] - (float)$item['quantity_installed']);
             $short = $outstanding - (float)$item['quantity_allocated'];
 
-            return [
+            $cells = [
                 '<a href="index.php?page=view-item&item_id=' . (int)$item['item_id'] . '">'
                     . escapeHtml($item['item_name']) . '</a>',
                 formatQuantity($item['quantity_required']),
@@ -45,9 +59,20 @@ if ($items):
                         . ' short of stock</small>' : ''),
                 formatQuantity($item['quantity_installed']),
                 formatQuantity($outstanding),
-                '<a href="index.php?page=edit-assembly-item&assembly_item_id='
-                    . (int)$item['assembly_item_id'] . '">Edit</a>',
             ];
+
+            foreach ($attributes as $attributeId => $attribute) {
+                $cells[] = assemblyItemAttributeCell(
+                    $attribute,
+                    $attributeValues[$item['item_id']][$attributeId] ?? null,
+                    $item['quantity_required']
+                );
+            }
+
+            $cells[] = '<a href="index.php?page=edit-assembly-item&assembly_item_id='
+                . (int)$item['assembly_item_id'] . '">Edit</a>';
+
+            return $cells;
         }
     );
 

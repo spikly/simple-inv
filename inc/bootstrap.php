@@ -33,6 +33,7 @@ require __DIR__ . '/stock.php';
 require __DIR__ . '/allocation.php';
 require __DIR__ . '/taxonomies.php';
 require __DIR__ . '/attributes.php';
+require __DIR__ . '/attribute-totals.php';
 require __DIR__ . '/import.php';
 
 // Before any output, so pages can read flash messages.

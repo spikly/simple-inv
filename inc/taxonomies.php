@@ -154,8 +154,24 @@ function taxonomies(): array
                     'options' => ['0' => 'No', '1' => 'Yes'],
                     'default' => '0',
                 ],
+                'attr_project'    => [
+                    'label'   => 'Show on Project Assemblies',
+                    'type'    => 'select',
+                    'options' => ATTRIBUTE_PROJECT_OPTIONS,
+                    'default' => '0',
+                ],
+                'attr_unit'       => [
+                    'label'     => 'Unit, eg g or mm (optional)',
+                    'type'      => 'text',
+                    'nullable'  => true,
+                    'maxLength' => 20,
+                ],
             ],
-            'columns'        => ['Filter' => 'attributeFilterableCell'],
+            'columns'        => [
+                'Filter'   => 'attributeFilterableCell',
+                'Projects' => 'attributeProjectCell',
+                'Unit'     => 'attributeUnitCell',
+            ],
             'filter'         => [
                 'param'   => 'filterable',
                 'column'  => 't.attr_filterable',
@@ -164,6 +180,9 @@ function taxonomies(): array
                 'options' => ['1' => 'Used as a Filter', '0' => 'Not a Filter'],
             ],
             'nameCell'       => 'attributeNameCell',
+            'options'        => 'attributeOptions',
+            'guard'          => 'attributeTotalGuard',
+            'onSave'         => 'attributeTotalApply',
             'standalone'     => true,
             'deleteCascades' => true,
         ],
@@ -724,6 +743,12 @@ function taxonomyValues(array $tax, array $input, $id = null): array
             . strtolower($tax['label']) . ' called "'
             . escapeHtml($values[$nameField]) . '"'
             . (empty($values[$tax['uniqueWith'] ?? '']) ? '' : ' in there') . '.';
+    }
+
+    foreach ($tax['fields'] as $column => $field) {
+        if (isset($field['maxLength']) && mb_strlen((string)$values[$column]) > $field['maxLength']) {
+            $errors[$column] = $field['label'] . ' cannot be longer than ' . $field['maxLength'] . ' characters';
+        }
     }
 
     // type="url" can be bypassed, and the value ends up in an href.

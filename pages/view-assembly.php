@@ -51,10 +51,13 @@ if (isset($_POST['duplicate_assembly_submit'])) {
 }
 
 $slice = paginate(countAssemblyItems($assemblyId));
+$items = fetchAssemblyItems($assemblyId, $slice);
 
 template('page/view-assembly', [
-    'assembly'    => $assembly,
-    'items'       => fetchAssemblyItems($assemblyId, $slice),
+    'assembly'        => $assembly,
+    'items'           => $items,
+    'attributeValues' => projectAttributes() ? fetchAttributeValuesFor(array_column($items, 'item_id')) : [],
+    'attributeTotals' => fetchAssemblyAttributeTotals($assemblyId),
     'slice'       => $slice,
     'assemblyId'  => $assemblyId,
     'formMessage' => $formMessage,

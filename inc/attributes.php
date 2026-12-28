@@ -10,6 +10,20 @@ const ATTRIBUTE_CSV_PREFIX = 'Attribute: ';
 /** The query string key, as in ?attr[5]=M6. */
 const ATTRIBUTE_FILTER_PARAM = 'attr';
 
+/** attr_project values. A totalled attribute holds only numbers. */
+const ATTRIBUTE_PROJECT_SHOW = 1;
+
+const ATTRIBUTE_PROJECT_TOTAL = 2;
+
+const ATTRIBUTE_PROJECT_OPTIONS = [
+    '0'                     => 'No',
+    ATTRIBUTE_PROJECT_SHOW  => 'Show',
+    ATTRIBUTE_PROJECT_TOTAL => 'Show and Total',
+];
+
+/** A plain decimal: no thousands separators or exponents, which CAST would misread. */
+const ATTRIBUTE_NUMBER_PATTERN = '/^-?(\d+(\.\d*)?|\.\d+)$/';
+
 /** Id => row, ordered by name. Cached, as the filters and form ask more than once. */
 function attributes(): array
 {
@@ -17,7 +31,8 @@ function attributes(): array
 
     if ($attributes === null) {
         $attributes = array_column(
-            dbAll('SELECT attr_id, attr_name, attr_filterable FROM inv_attributes ORDER BY attr_name asc'),
+            dbAll('SELECT attr_id, attr_name, attr_filterable, attr_project, attr_unit
+                   FROM inv_attributes ORDER BY attr_name asc'),
             null,
             'attr_id'
         );
@@ -29,6 +44,134 @@ function attributes(): array
 function attributeFilterableCell(array $row): string
 {
     return $row['attr_filterable'] ? 'Yes' : 'No';
+}
+
+function attributeProjectCell(array $row): string
+{
+    return ATTRIBUTE_PROJECT_OPTIONS[(int)$row['attr_project']] ?? 'No';
+}
+
+function attributeUnitCell(array $row): string
+{
+    return escapeHtml((string)$row['attr_unit']);
+}
+
+function isTotalledAttribute(array $attribute): bool
+{
+    return (int)($attribute['attr_project'] ?? 0) === ATTRIBUTE_PROJECT_TOTAL;
+}
+
+/** Eg "Weight (g)". Raw text. */
+function attributeLabel(array $attribute): string
+{
+    return $attribute['attr_name'] . (($attribute['attr_unit'] ?? '') !== '' ? ' (' . $attribute['attr_unit'] . ')' : '');
+}
+
+/** For the item form's picker, so a row added there is labelled with its unit. */
+function attributeOptions(): array
+{
+    return array_map('attributeLabel', attributes());
+}
+
+/** Eg "5g". Raw text. */
+function formatAttributeValue(array $attribute, string $value): string
+{
+    return $value . (string)($attribute['attr_unit'] ?? '');
+}
+
+/** Totals keep the detail of small values but drop trailing zeros. */
+function formatAttributeNumber(float $number): string
+{
+    return rtrim(rtrim(number_format($number, 6, '.', ','), '0'), '.');
+}
+
+/**
+ * The number in $value with any trailing unit taken off, so "5g" and "5 g"
+ * read as 5 when the unit is g. Null when it is not a number.
+ */
+function attributeNumber(array $attribute, string $value): ?string
+{
+    $value = trim($value);
+    $unit = (string)($attribute['attr_unit'] ?? '');
+
+    if ($unit !== '' && mb_strtolower(mb_substr($value, -mb_strlen($unit))) === mb_strtolower($unit)) {
+        $value = rtrim(mb_substr($value, 0, -mb_strlen($unit)));
+    }
+
+    return preg_match(ATTRIBUTE_NUMBER_PATTERN, $value) ? $value : null;
+}
+
+/** The value as stored: a totalled attribute's number, or the text as given. Null when invalid. */
+function normaliseAttributeValue(array $attribute, string $value): ?string
+{
+    return ($value !== '' && isTotalledAttribute($attribute)) ? attributeNumber($attribute, $value) : $value;
+}
+
+/** A form, an import or an edit to the attribute itself all reject the same values. */
+function attributeNumberError(array $attribute): string
+{
+    return $attribute['attr_name'] . ' must be a number, eg 5'
+        . (($attribute['attr_unit'] ?? '') !== '' ? ' or 5' . $attribute['attr_unit'] : '');
+}
+
+/** Switching to totals needs every value held to be a number. */
+function attributeTotalGuard($id, array $values): ?string
+{
+    if ((int)$values['attr_project'] !== ATTRIBUTE_PROJECT_TOTAL) {
+        return null;
+    }
+
+    $problems = [];
+
+    foreach (attributeValuesHeld($id) as $row) {
+        if (attributeNumber($values, $row['attr_value']) === null) {
+            $problems[] = '&ldquo;' . escapeHtml($row['item_name']) . '&rdquo; holds &ldquo;'
+                . escapeHtml($row['attr_value']) . '&rdquo;';
+        }
+    }
+
+    if (!$problems) {
+        return null;
+    }
+
+    $shown = array_slice($problems, 0, 5);
+    $rest = count($problems) - count($shown);
+
+    return 'To be totalled, every value must be a number' . (($values['attr_unit'] ?? '') !== ''
+            ? ', with or without ' . escapeHtml($values['attr_unit']) . ' after it' : '')
+        . '. ' . implode('; ', $shown) . ($rest > 0 ? '; and ' . $rest . ' more' : '')
+        . '. Change ' . (count($problems) === 1 ? 'it' : 'them') . ' first.';
+}
+
+/** Takes the unit off values about to be totalled, eg "5g" becomes "5". Runs after the guard. */
+function attributeTotalApply($id, array $values): void
+{
+    if ((int)$values['attr_project'] !== ATTRIBUTE_PROJECT_TOTAL) {
+        return;
+    }
+
+    foreach (attributeValuesHeld($id) as $row) {
+        $number = attributeNumber($values, $row['attr_value']);
+
+        if ($number !== null && $number !== $row['attr_value']) {
+            dbRun(
+                'UPDATE inv_item_attributes SET attr_value = :value WHERE item_id = :item_id AND attr_id = :attr_id',
+                ['value' => $number, 'item_id' => $row['item_id'], 'attr_id' => $id]
+            );
+        }
+    }
+}
+
+function attributeValuesHeld($id): array
+{
+    return dbAll(
+        'SELECT ia.item_id, ia.attr_value, i.item_name
+         FROM inv_item_attributes ia
+         INNER JOIN inv_items i ON i.item_id = ia.item_id
+         WHERE ia.attr_id = :id
+         ORDER BY i.item_name asc',
+        ['id' => $id]
+    );
 }
 
 function attributeNameCell(array $row): string
@@ -62,9 +205,13 @@ function validateItemAttributes(array $post): array
     $errors = [];
 
     foreach (itemAttributeInput($post) as $id => $value) {
+        $attribute = attributes()[$id];
+
         if (mb_strlen($value) > ATTRIBUTE_VALUE_MAX_LENGTH) {
-            $errors['attribute_' . $id] = escapeHtml(attributes()[$id]['attr_name'])
+            $errors['attribute_' . $id] = escapeHtml($attribute['attr_name'])
                 . ' cannot be longer than ' . ATTRIBUTE_VALUE_MAX_LENGTH . ' characters';
+        } elseif (normaliseAttributeValue($attribute, $value) === null) {
+            $errors['attribute_' . $id] = escapeHtml(attributeNumberError($attribute));
         }
     }
 
@@ -74,7 +221,14 @@ function validateItemAttributes(array $post): array
 /** Replaces the item's values with the form's; a blank value removes it. */
 function saveItemAttributes($itemId, array $post): void
 {
-    writeItemAttributes($itemId, itemAttributeInput($post));
+    $values = [];
+
+    // Validated already, so every value normalises.
+    foreach (itemAttributeInput($post) as $id => $value) {
+        $values[$id] = normaliseAttributeValue(attributes()[$id], $value);
+    }
+
+    writeItemAttributes($itemId, $values);
 }
 
 /** $values is attribute id => value, ids already checked. Blank values are left out. */
@@ -101,11 +255,11 @@ function writeItemAttributes($itemId, array $values): void
     );
 }
 
-/** Rows of attr_id, attr_name, attr_filterable and attr_value, ordered by name. */
+/** Each attribute's row plus attr_value, ordered by name. */
 function fetchItemAttributes($itemId): array
 {
     return dbAll(
-        'SELECT a.attr_id, a.attr_name, a.attr_filterable, ia.attr_value
+        'SELECT a.attr_id, a.attr_name, a.attr_filterable, a.attr_project, a.attr_unit, ia.attr_value
          FROM inv_item_attributes ia
          INNER JOIN inv_attributes a ON a.attr_id = ia.attr_id
          WHERE ia.item_id = :item_id
@@ -224,7 +378,8 @@ function attributeFilterSummary(): array
     $filters = attributeFilters();
 
     foreach ($filters as $id => $value) {
-        $badges[] = '<span>' . escapeHtml(attributes()[$id]['attr_name']) . ': ' . escapeHtml($value) . '</span>';
+        $badges[] = '<span>' . escapeHtml(attributes()[$id]['attr_name']) . ': '
+            . escapeHtml(formatAttributeValue(attributes()[$id], $value)) . '</span>';
     }
 
     return [
@@ -265,7 +420,13 @@ function renderAttributeFilters(?string $kind): void
             $name,
             '<select name="' . ATTRIBUTE_FILTER_PARAM . '[' . $id . ']" id="' . $fieldId . '">'
                 . '<option value="">Any ' . $name . '</option>'
-                . selectOptions(array_combine($values[$id], $values[$id]), $selected[$id] ?? '')
+                . selectOptions(
+                    array_combine($values[$id], array_map(
+                        static fn ($value) => formatAttributeValue($attribute, $value),
+                        $values[$id]
+                    )),
+                    $selected[$id] ?? ''
+                )
                 . '</select>',
             'filter-option'
         );
@@ -279,14 +440,14 @@ function renderItemAttributeFields(array $values, string $type): void
 
     foreach ($values as $id => $value) {
         if (isset(attributes()[$id])) {
-            $rows[$id] = ['name' => attributes()[$id]['attr_name'], 'value' => (string)$value];
+            $rows[$id] = ['name' => attributeLabel(attributes()[$id]), 'value' => (string)$value];
         }
     }
 
     template('item/attribute-fields', [
         'rows'        => $rows,
         'type'        => $type,
-        'options'     => array_column(attributes(), 'attr_name', 'attr_id'),
+        'options'     => attributeOptions(),
         'suggestions' => attributeValuesInUse(),
     ]);
 }

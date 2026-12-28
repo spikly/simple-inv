@@ -4,6 +4,8 @@
  * @var array  $assemblies     Assemblies on this page.
  * @var array  $assemblySlice
  * @var array  $summary        Totals across the whole project.
+ * @var array  $attributeTotals Totalled attributes across the project.
+ * @var array  $assemblyTotals  The same, per assembly id.
  * @var int    $projectId
  * @var string $addAssemblyUrl
  */
@@ -41,29 +43,44 @@ $totals = [
 foreach ($totals as $heading => $column) {
     itemProperty($heading, '<p>' . formatQuantity($summary[$column]) . '</p>');
 }
+
+renderAttributeTotalTiles($attributeTotals);
 ?>
 </div>
 <?php sectionHeader('Assemblies' . countBadge($assemblySlice['total']), ['Add Assembly' => $addAssemblyUrl]); ?>
 <?php if ($assemblies): ?>
 <?php
+$attributes = totalledAttributes();
+
 renderTable(
-    ['Assembly', 'Parts', 'Required', 'Installed', 'Progress', ''],
+    array_merge(
+        ['Assembly', 'Parts', 'Required', 'Installed', 'Progress'],
+        array_map(static fn ($attribute) => escapeHtml($attribute['attr_name']), array_values($attributes)),
+        ['']
+    ),
     $assemblies,
-    static function ($assembly) {
+    static function ($assembly) use ($attributes, $assemblyTotals) {
         $id = (int)$assembly['assembly_id'];
         $required = (float)$assembly['quantity_required'];
         $installed = (float)$assembly['quantity_installed'];
         $progress = $required > 0 ? min(100, round(($installed / $required) * 100)) : 0;
 
-        return [
+        $cells = [
             '<a href="index.php?page=view-assembly&assembly_id=' . $id . '">'
                 . escapeHtml($assembly['assembly_name']) . '</a>',
             (int)$assembly['item_count'],
             formatQuantity($required),
             formatQuantity($installed),
             $progress . '%',
-            '<a href="index.php?page=edit-assembly&assembly_id=' . $id . '">Edit</a>',
         ];
+
+        foreach ($attributes as $attributeId => $attribute) {
+            $cells[] = attributeTotalHtml($attribute, $assemblyTotals[$id][$attributeId] ?? null);
+        }
+
+        $cells[] = '<a href="index.php?page=edit-assembly&assembly_id=' . $id . '">Edit</a>';
+
+        return $cells;
     }
 );
 

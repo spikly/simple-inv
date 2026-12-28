@@ -16,7 +16,7 @@ endif;
 <div class="item-property-container">
 <?php
 foreach ($attributes as $attribute) {
-    $value = escapeHtml($attribute['attr_value']);
+    $value = escapeHtml(formatAttributeValue($attribute, $attribute['attr_value']));
 
     if ($attribute['attr_filterable']) {
         $value = '<a href="' . escapeHtml(attributeFilterUrl((int)$attribute['attr_id'], $attribute['attr_value'], $type))

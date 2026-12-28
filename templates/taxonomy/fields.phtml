@@ -46,5 +46,11 @@ foreach ($tax['fields'] as $column => $field) {
         continue;
     }
 
-    textField($column, $label, $value, is_array($field) ? $field['type'] : 'text');
+    textField(
+        $column,
+        $label,
+        $value,
+        is_array($field) ? $field['type'] : 'text',
+        isset($field['maxLength']) ? ' maxlength="' . (int)$field['maxLength'] . '"' : ''
+    );
 }

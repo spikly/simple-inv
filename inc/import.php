@@ -51,7 +51,7 @@ const IMPORT_TAXONOMY_COLUMNS = [
 
 const IMPORT_SESSION_KEY = 'import_rows';
 
-const IMPORT_ROW_VERSION = 5;
+const IMPORT_ROW_VERSION = 6;
 
 function storeImportPreview(array $rows): void
 {
@@ -192,14 +192,19 @@ function parseItemCsv(array $upload): array
 }
 
 /**
- * Existing names, lowercased. Categories map to the kind they file. Locations are
- * full paths, so a sub-location is recognised rather than created again.
+ * Existing names, lowercased. Categories map to the kind they file, attributes
+ * to their row. Locations are full paths, so a sub-location is recognised
+ * rather than created again.
  */
 function importKnownNames(): array
 {
-    $known = ['category' => []];
+    $known = ['category' => [], 'attribute' => []];
 
-    foreach ([...array_keys(IMPORT_TAXONOMY_COLUMNS), 'attribute'] as $key) {
+    foreach (attributes() as $attribute) {
+        $known['attribute'][mb_strtolower($attribute['attr_name'])] = $attribute;
+    }
+
+    foreach (array_keys(IMPORT_TAXONOMY_COLUMNS) as $key) {
         $known[$key] = array_map('mb_strtolower', array_map('strval', taxonomyOptions($key)));
     }
 
@@ -320,10 +325,25 @@ function importRow(array $record, array $columns, array $attributeColumns, array
     }
 
     foreach ($attributes as $name => $attributeValue) {
+        $attribute = $known['attribute'][mb_strtolower($name)] ?? null;
+
         if (mb_strlen($attributeValue) > ATTRIBUTE_VALUE_MAX_LENGTH) {
             $row['error'] = $name . ' is longer than ' . ATTRIBUTE_VALUE_MAX_LENGTH . ' characters.';
 
             return $row;
+        }
+
+        // One created by the import is not totalled, so takes any text.
+        if ($attribute !== null) {
+            $number = normaliseAttributeValue($attribute, $attributeValue);
+
+            if ($number === null) {
+                $row['error'] = attributeNumberError($attribute) . ', not "' . $attributeValue . '".';
+
+                return $row;
+            }
+
+            $row['attributes'][$name] = $number;
         }
     }
 
@@ -358,7 +378,7 @@ function importRow(array $record, array $columns, array $attributeColumns, array
     }
 
     foreach (array_keys($attributes) as $name) {
-        if (!in_array(mb_strtolower($name), $known['attribute'], true)) {
+        if (!isset($known['attribute'][mb_strtolower($name)])) {
             $row['creates'][] = taxonomy('attribute')['label'] . ': ' . $name;
         }
     }
