@@ -17,17 +17,19 @@ if (!$project): ?>
 endif;
 
 pageHeader(escapeHtml($project['project_name']), [
-    'Add Assembly'  => $addAssemblyUrl,
-    'Shopping List' => 'index.php?page=shopping-list&project_id=' . $projectId,
-    'Edit'          => 'index.php?page=edit-project&project_id=' . $projectId,
+    'Back to Projects' => backLink('index.php?page=projects'),
+    'Shopping List'    => 'index.php?page=shopping-list&project_id=' . $projectId,
+    'Edit Project'     => 'index.php?page=edit-project&project_id=' . $projectId,
 ]);
 
 formMessage(takeFlash());
 ?>
+<p class="page-intro">
+    <span><strong>Status:</strong> <?php echo escapeHtml($project['project_status_name']); ?></span>
 <?php if ($project['project_reference']): ?>
-<p><strong>Reference:</strong> <?php echo escapeHtml($project['project_reference']); ?></p>
+    <span><strong>Reference:</strong> <?php echo escapeHtml($project['project_reference']); ?></span>
 <?php endif; ?>
-<p><strong>Status:</strong> <?php echo escapeHtml($project['project_status_name']); ?></p>
+</p>
 <?php if ($project['project_description']): ?>
     <?php notesBox($project['project_description']); ?>
 <?php endif; ?>
@@ -47,7 +49,7 @@ foreach ($totals as $heading => $column) {
 renderAttributeTotalTiles($attributeTotals);
 ?>
 </div>
-<?php sectionHeader('Assemblies' . countBadge($assemblySlice['total']), ['Add Assembly' => $addAssemblyUrl]); ?>
+<?php sectionHeader('Assemblies' . countBadge($assemblySlice['total']), ['Add Assembly' => primaryLink($addAssemblyUrl)]); ?>
 <?php if ($assemblies): ?>
 <?php
 $attributes = totalledAttributes();
@@ -56,14 +58,13 @@ renderTable(
     array_merge(
         ['Assembly', 'Parts', 'Required', 'Installed', 'Progress'],
         array_map(static fn ($attribute) => escapeHtml($attribute['attr_name']), array_values($attributes)),
-        ['']
+        [TABLE_ACTIONS_HEADING]
     ),
     $assemblies,
     static function ($assembly) use ($attributes, $assemblyTotals) {
         $id = (int)$assembly['assembly_id'];
         $required = (float)$assembly['quantity_required'];
         $installed = (float)$assembly['quantity_installed'];
-        $progress = $required > 0 ? min(100, round(($installed / $required) * 100)) : 0;
 
         $cells = [
             '<a href="index.php?page=view-assembly&assembly_id=' . $id . '">'
@@ -71,7 +72,7 @@ renderTable(
             (int)$assembly['item_count'],
             formatQuantity($required),
             formatQuantity($installed),
-            $progress . '%',
+            progressCell($installed, $required),
         ];
 
         foreach ($attributes as $attributeId => $attribute) {
@@ -87,7 +88,7 @@ renderTable(
 renderPagination($assemblySlice, 'assemblies');
 ?>
 <?php else: ?>
-<p>No assemblies yet.</p>
+<p class="empty">No assemblies yet.</p>
 <?php endif; ?>
 
 <?php if ($project['project_notes']): ?>

@@ -12,7 +12,7 @@
  */
 
 pageHeader('Sign Tool In and Out', $item ? [
-    'View Tool' => $itemUrl,
+    'Back to Tool' => backLink($itemUrl),
     'All Tools' => 'index.php?page=tools',
 ] : []);
 
@@ -34,16 +34,15 @@ if (!isTool($item)):
     return;
 endif;
 ?>
-<p>
-    <strong>Tool:</strong> <?php echo escapeHtml($item['item_name']); ?>
-    - kept in <?php echo escapeHtml(locationPath($item) ?: 'no location'); ?>
+<p class="page-intro">
+    <strong><?php echo escapeHtml($item['item_name']); ?></strong>, kept in <?php echo escapeHtml(locationPath($item) ?: 'no location'); ?>
 </p>
 <?php
 // A save redirects, so $loan here is unchanged.
 if ($loan):
     $overdue = loanIsOverdue($loan['loan_due_at']);
 ?>
-<p class="form-message form-<?php echo $overdue ? 'error' : 'success'; ?>">
+<p class="form-message form-<?php echo $overdue ? 'error' : 'warning'; ?>">
     Out with <strong><?php echo escapeHtml($loan['loan_to']); ?></strong>
     since <?php echo escapeHtml(formatDate($loan['loan_out_at']));
 
@@ -55,14 +54,14 @@ if ($loan):
 ?>.
 </p>
 <?php formMessage($formMessage); ?>
-<form method="post">
+<form method="post" class="form-panel">
     <p>Signing it back in keeps the record, so this tool remembers where it has been.</p>
-    <p><input type="submit" name="sign_in_submit" value="Sign Back In"></p>
+    <p class="form-actions"><input type="submit" name="sign_in_submit" value="Sign Back In"></p>
 </form>
 <?php else: ?>
-<form method="post">
+<form method="post" class="form-panel">
 <?php
-        formMessage($formMessage);
+    formMessage($formMessage);
 
     textField('loan_to', 'Signed Out To', $values['loan_to'] ?? '', 'text', ' required maxlength="255"');
     textField('loan_due_at', 'Due Back (optional)', $values['loan_due_at'] ?? '', 'date');

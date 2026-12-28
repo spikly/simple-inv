@@ -13,20 +13,22 @@ if (!$assemblyItem): ?>
 endif;
 
 pageHeader('Edit Assembly Part', [
-    'Back to Assembly' => 'index.php?page=view-assembly&assembly_id=' . (int)$assemblyItem['assembly_id'],
+    'Back to Assembly' => backLink('index.php?page=view-assembly&assembly_id=' . (int)$assemblyItem['assembly_id']),
 ]);
 
 $unit = escapeHtml($assemblyItem['unit_symbol'] ?? '');
 ?>
-<p>Item: <strong><?php echo escapeHtml($assemblyItem['item_name']); ?></strong></p>
-<p>Assembly: <strong><?php echo escapeHtml($assemblyItem['assembly_name']); ?></strong></p>
+<p class="page-intro">
+    <span>Item: <strong><?php echo escapeHtml($assemblyItem['item_name']); ?></strong></span>
+    <span>Assembly: <strong><?php echo escapeHtml($assemblyItem['assembly_name']); ?></strong></span>
+</p>
 <div class="item-property-container">
 <?php
 itemProperty('Reserved from Stock', '<p>' . formatQuantity($assemblyItem['quantity_allocated']) . $unit . '</p>');
 itemProperty('Available to Take', '<p>' . formatQuantity($available) . $unit . '</p>');
 ?>
 </div>
-<form method="post">
+<form method="post" class="form-panel">
 <?php
 formMessage($formMessage);
 
@@ -38,5 +40,6 @@ submitButton('edit_assembly_item_submit');
 confirmDeleteForm(
     'delete_assembly_item_submit',
     'Remove Part',
-    'Remove this part from the assembly? Its reserved stock goes back, installed units stay spent.'
+    'Remove this part from the assembly? Its reserved stock goes back, installed units stay spent.',
+    'Its reserved stock goes back, installed units stay spent.'
 );

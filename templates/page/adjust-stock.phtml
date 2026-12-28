@@ -10,7 +10,7 @@
  */
 
 pageHeader('Add and Remove Stock', $item ? [
-    'View Part'  => $itemUrl,
+    'Back to Part' => backLink($itemUrl),
     'Edit Part'  => 'index.php?page=edit-item&item_id=' . $item['item_id'],
     'All Parts'  => 'index.php?page=parts',
 ] : []);
@@ -35,9 +35,8 @@ endif;
 
 $unit = escapeHtml($item['unit_symbol']);
 ?>
-<p>
-    <strong>Part:</strong> <?php echo escapeHtml($item['item_name']); ?>
-    - kept in <?php echo escapeHtml(locationPath($item) ?: 'no location'); ?>
+<p class="page-intro">
+    <strong><?php echo escapeHtml($item['item_name']); ?></strong>, kept in <?php echo escapeHtml(locationPath($item) ?: 'no location'); ?>
 </p>
 <div class="item-property-container">
 <?php
@@ -46,20 +45,24 @@ itemProperty('Reserved for Projects', '<p>' . formatQuantity($item['item_allocat
 itemProperty('Free', '<p>' . stockCell($item) . '</p>');
 ?>
 </div>
-<form method="post">
+<form method="post" class="form-panel">
 <?php
 formMessage($formMessage);
 
+?>
+    <div class="field-row">
+<?php
 textField('stock_amount', 'Amount', $amount, 'number', ' min="1" step="1" required autofocus');
 textField('stock_note', 'Note (optional)', $note, 'text', ' maxlength="255"');
 ?>
-    <p>
+    </div>
+    <p class="form-actions">
         <input type="submit" name="add_stock_submit" value="Add Stock">
         <input type="submit" name="remove_stock_submit" value="Remove Stock" class="delete">
     </p>
 </form>
 <?php if ((float)$item['item_allocated_count'] > 0): ?>
-<p>
+<p class="hint">
     Stock arriving goes first to the assemblies that are short of it. Removing stock takes it back off
     them, so what is reserved can fall as well as rise.
 </p>

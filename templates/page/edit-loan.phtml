@@ -7,7 +7,7 @@
  */
 
 pageHeader('Edit Sign-Out Record', $itemId ? [
-    'View Tool' => 'index.php?page=view-item&item_id=' . urlencode((string)$itemId),
+    'Back to Tool' => backLink('index.php?page=view-item&item_id=' . urlencode((string)$itemId)),
 ] : []);
 
 if (!$loan):
@@ -17,7 +17,7 @@ if (!$loan):
     return;
 endif;
 ?>
-<form method="post">
+<form method="post" class="form-panel">
 <?php
 formMessage($formMessage);
 

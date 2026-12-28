@@ -8,7 +8,7 @@ $formId = 'item-files-form';
 
 if ($files):
     renderTable(
-        ['', 'Name', 'Description', 'Type', 'Size', 'Added', ''],
+        ['', 'Name', 'Description', 'Type', 'Size', 'Added', TABLE_ACTIONS_HEADING],
         $files,
         static function ($file) use ($itemId, $formId) {
             $inline = itemFileIsInline($file['file_stored_name']);
@@ -35,13 +35,13 @@ if ($files):
                 ]),
             ];
         },
-        [0 => 'col-file-thumb', 2 => 'table-description', 6 => 'table-action']
+        [0 => 'col-file-thumb', 2 => 'table-description']
     );
 else: ?>
-<p>Nothing is kept against this item yet.</p>
+<p class="empty">Nothing is kept against this item yet.</p>
 <?php endif; ?>
 
-<form method="post" enctype="multipart/form-data" id="<?php echo $formId; ?>">
+<form method="post" enctype="multipart/form-data" id="<?php echo $formId; ?>" class="form-panel">
     <input type="hidden" name="item_id" value="<?php echo (int)$itemId; ?>">
 <?php
 formRow(

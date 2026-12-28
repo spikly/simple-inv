@@ -8,12 +8,12 @@
  */
 
 if (!$attributes): ?>
-<p>None set.</p>
+<p class="empty">None set.</p>
 <?php
     return;
 endif;
 ?>
-<div class="item-property-container">
+<div class="details-list">
 <?php
 foreach ($attributes as $attribute) {
     $value = escapeHtml(formatAttributeValue($attribute, $attribute['attr_value']));

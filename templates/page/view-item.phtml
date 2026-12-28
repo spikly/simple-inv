@@ -18,7 +18,10 @@
  * @var array   $moveSlice     (parts)
  */
 
-pageHeader(ITEM_TYPES[$type] . ' Info', $links);
+navSection(itemTypePage($type));
+pageHeader($item ? escapeHtml($item['item_name']) : 'Not Found', [
+    'All ' . ITEM_TYPE_PLURALS[$type] => backLink('index.php?page=' . itemTypePage($type)),
+] + $links);
 
 formMessage($formMessage);
 
@@ -35,12 +38,8 @@ $properties = [
     'status'   => 'Status',
 ];
 ?>
-<h3>Name</h3>
-<p class="item-name">
-    <?php echo escapeHtml($item['item_name']); ?>
-</p>
 <div class="item-overview">
-    <p class="item-photo">
+    <p class="item-photo<?php echo $item['item_image'] ? '' : ' is-placeholder'; ?>">
 <?php if ($item['item_image']): ?>
         <a href="<?php echo itemImageUrl($item['item_image']); ?>" target="_blank">
             <?php echo itemImage($item, 'item-photo-large'); ?>
@@ -49,18 +48,9 @@ $properties = [
         <?php echo itemImage($item, 'item-photo-large'); ?>
 <?php endif; ?>
     </p>
+    <div class="item-overview-main">
 <div class="item-property-container">
     <?php
-
-    if (isset($item['item_part_no'])) {
-        itemProperty('Manufacturers Part No', '<p>' . escapeHtml($item['item_part_no']) . '</p>');
-    }
-
-    // Older rows may hold an unvalidated URL.
-    if (isset($item['item_product_url']) && isWebUrl($item['item_product_url'])) {
-        itemProperty('Product Page', '<p><a href="' . escapeHtml($item['item_product_url'])
-            . '" target="_blank" rel="noopener">Visit Product Page</a></p>');
-    }
 
     if ($type === 'tool') {
         // A tool is one object: show whether it is here, not a quantity.
@@ -97,6 +87,21 @@ $properties = [
         }
     }
 
+    ?>
+</div>
+<div class="details-list">
+    <?php
+
+    if (isset($item['item_part_no'])) {
+        itemProperty('Manufacturers Part No', '<p>' . escapeHtml($item['item_part_no']) . '</p>');
+    }
+
+    // Older rows may hold an unvalidated URL.
+    if (isset($item['item_product_url']) && isWebUrl($item['item_product_url'])) {
+        itemProperty('Product Page', '<p><a href="' . escapeHtml($item['item_product_url'])
+            . '" target="_blank" rel="noopener">Visit Product Page</a></p>');
+    }
+
     foreach ($properties as $key => $heading) {
         $tax = taxonomy($key);
 
@@ -115,7 +120,7 @@ $properties = [
 
         // Older rows may hold an unvalidated URL.
         if ($key === 'supplier' && $item['sup_website'] && isWebUrl($item['sup_website'])) {
-            $link .= ' | <a href="' . escapeHtml($item['sup_website']) . '" target="_blank">Website</a>';
+            $link .= ' &middot; <a href="' . escapeHtml($item['sup_website']) . '" target="_blank" rel="noopener">Website</a>';
         }
 
         itemProperty($heading, '<p>' . $link . '</p>');
@@ -134,6 +139,7 @@ $properties = [
 
     ?>
 </div>
+    </div>
 </div>
 <?php
 
@@ -191,7 +197,7 @@ renderTable(
 );
 ?>
 <?php else: ?>
-<p>This part is not on any assembly.</p>
+<p class="empty">This part is not on any assembly.</p>
 <?php endif; ?>
 
 <?php

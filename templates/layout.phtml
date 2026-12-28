@@ -1,10 +1,9 @@
 <?php
 /**
- * The page is included here rather than passed in as markup, so it can still
- * redirect; see inc/bootstrap.php.
- *
- * @var string $currentPage Page file to include, without extension.
- * @var array  $navigation  label => route.
+ * @var string $content     The page's markup.
+ * @var string $currentPage Page file, without extension.
+ * @var string $section     Nav route the page belongs to, or ''.
+ * @var array  $navigation  Groups of label => route.
  * @var array  $pages       Route => page file, to mark the current one.
  */
 ?>
@@ -14,31 +13,35 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title><?php echo escapeHtml(siteTitle()); ?></title>
+        <title><?php echo documentTitle(); ?></title>
         <link href="assets/styles/reset.css?<?php echo assetVersion('styles/reset.css'); ?>" rel="stylesheet">
         <link href="assets/styles/styles.css?<?php echo assetVersion('styles/styles.css'); ?>" rel="stylesheet">
     </head>
     <body>
-        <header>
+        <a href="#content" class="skip-link">Skip to content</a>
+        <header class="site-header">
             <div class="container">
-                <h1>
-                    <a href="index.php"><?php echo escapeHtml(siteTitle()); ?></a>
-                </h1>
+                <a href="index.php" class="site-title"><?php echo escapeHtml(siteTitle()); ?></a>
                 <?php renderHeaderSearch($currentPage); ?>
             </div>
         </header>
-        <nav class="main-nav">
+        <nav class="main-nav" aria-label="Main">
             <div class="container">
-                <?php foreach ($navigation as $label => $page): ?>
-                    <a href="index.php?page=<?php echo $page; ?>"<?php
-                        echo ($pages[$page] ?? null) === $currentPage ? ' class="is-current"' : '';
+<?php foreach ($navigation as $group): ?>
+                <div class="main-nav-group">
+<?php foreach ($group as $label => $route): ?>
+                    <a href="index.php?page=<?php echo $route; ?>"<?php
+                        echo $route === $section ? ' class="is-current"' : '';
+                        echo ($pages[$route] ?? null) === $currentPage ? ' aria-current="page"' : '';
                     ?>><?php echo $label; ?></a>
-                <?php endforeach; ?>
+<?php endforeach; ?>
+                </div>
+<?php endforeach; ?>
             </div>
         </nav>
-        <div class="container body">
-            <?php include __DIR__ . '/../pages/' . $currentPage . '.php'; ?>
-        </div>
+        <main class="container body" id="content">
+            <?php echo $content; ?>
+        </main>
         <script src="assets/js/app.js?<?php echo assetVersion('js/app.js'); ?>"></script>
     </body>
 </html>

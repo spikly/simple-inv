@@ -27,6 +27,18 @@ function templateHtml(string $name, array $data = []): string
     return ob_get_clean();
 }
 
+/** Rendered before the layout, so a page can still redirect and can set its title. */
+function pageHtml(string $page): string
+{
+    return (static function (string $__file): string {
+        ob_start();
+
+        require $__file;
+
+        return ob_get_clean();
+    })(__DIR__ . '/../pages/' . $page . '.php');
+}
+
 function templatePath(string $name): string
 {
     return __DIR__ . '/../templates/' . $name . '.phtml';

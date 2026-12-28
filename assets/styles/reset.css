@@ -52,8 +52,7 @@ body {
     line-height: inherit;
 }
 
-a,
-a:visited {
+a {
     color: inherit;
 }
 
@@ -127,14 +126,4 @@ q:before {
 
 :focus:not(:focus-visible) {
     outline: none;
-}
-
-/* Utility classes
- * *********************************** */
-
-.sr-only {
-    position: absolute;
-    clip: rect(1px, 1px, 1px, 1px);
-    left: -9999px;
-    top: -9999px;
 }

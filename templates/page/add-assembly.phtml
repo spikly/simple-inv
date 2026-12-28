@@ -12,7 +12,7 @@ if (!$project): ?>
     return;
 endif;
 
-pageHeader('Add Assembly', ['Back to Project' => 'index.php?page=view-project&project_id=' . $projectId]);
+pageHeader('Add Assembly', ['Back to Project' => backLink('index.php?page=view-project&project_id=' . $projectId)]);
 ?>
-<p>Project: <strong><?php echo escapeHtml($project['project_name']); ?></strong></p>
+<p class="page-intro">Project: <strong><?php echo escapeHtml($project['project_name']); ?></strong></p>
 <?php renderAssemblyForm($values, 'add_assembly_submit', $formMessage); ?>

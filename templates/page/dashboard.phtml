@@ -22,7 +22,7 @@ $topOf = static function (array $rows) use ($rowLimit) {
 
 $stockTable = static function (array $items) {
     renderTable(
-        ['Item', 'Location', 'Held', 'Free', 'Reorder At', 'Supplier', ''],
+        ['Item', 'Location', 'Held', 'Free', 'Reorder At', 'Supplier', TABLE_ACTIONS_HEADING],
         $items,
         static function ($item) {
             return [
@@ -40,7 +40,7 @@ $stockTable = static function (array $items) {
 };
 
 pageHeader('Dashboard', [
-    'Add Part'    => 'index.php?page=add-item&kind=part',
+    'Add Part'    => primaryLink('index.php?page=add-item&kind=part'),
     'Add Tool'    => 'index.php?page=add-item&kind=tool',
     'Add Project' => 'index.php?page=add-project',
 ]);
@@ -53,29 +53,36 @@ itemProperty('Parts', '<p><a href="index.php?page=parts">' . (int)$totals['part_
 itemProperty('Tools', '<p><a href="index.php?page=tools">' . (int)$totals['tool_count'] . '</a></p>');
 itemProperty(
     'Tools Out',
-    '<p>' . count($toolsOut) . '</p>',
+    '<p><a href="#tools-out">' . count($toolsOut) . '</a></p>',
     $overdue > 0 ? 'red' : ($toolsOut ? 'amber' : 'green')
 );
 itemProperty('Open Projects', '<p><a href="index.php?page=projects">'
     . (int)$totals['open_project_count'] . '</a></p>');
-itemProperty('Low Stock', '<p>' . count($lowStock) . '</p>', $lowStock ? 'amber' : 'green');
-itemProperty('Over Committed', '<p>' . count($overCommitted) . '</p>', $overCommitted ? 'red' : 'green');
+itemProperty('Low Stock', '<p><a href="#low-stock">' . count($lowStock) . '</a></p>', $lowStock ? 'amber' : 'green');
+itemProperty('Over Committed', '<p>' . ($overCommitted
+    ? '<a href="#over-committed">' . count($overCommitted) . '</a>'
+    : '0') . '</p>', $overCommitted ? 'red' : 'green');
 ?>
 </div>
 
+<section id="low-stock">
 <?php sectionHeader('Low Stock'); ?>
 <?php if ($lowStock): ?>
     <?php $stockTable($topOf($lowStock)); ?>
 <?php else: ?>
-<p>Nothing is at its reorder level.</p>
+<p class="empty">Nothing is at its reorder level.</p>
 <?php endif; ?>
+</section>
 
 <?php if ($overCommitted): ?>
+<section id="over-committed">
     <?php sectionHeader('Over Committed'); ?>
 <p>More of these are reserved for projects than actually held in stock.</p>
     <?php $stockTable($topOf($overCommitted)); ?>
+</section>
 <?php endif; ?>
 
+<section id="tools-out">
 <?php sectionHeader('Tools Out', ['All Tools' => 'index.php?page=tools']); ?>
 <?php if ($toolsOut): ?>
 <?php
@@ -100,8 +107,9 @@ renderTable(
 );
 ?>
 <?php else: ?>
-<p>Every tool is where it should be.</p>
+<p class="empty">Every tool is where it should be.</p>
 <?php endif; ?>
+</section>
 
 <?php sectionHeader('Open Projects', ['All Projects' => 'index.php?page=projects']); ?>
 <?php if ($openProjects): ?>
@@ -120,13 +128,13 @@ renderTable(
             (int)$project['assembly_count'],
             formatQuantity($required),
             formatQuantity($installed),
-            ($required > 0 ? min(100, round(($installed / $required) * 100)) : 0) . '%',
+            progressCell($installed, $required),
         ];
     }
 );
 ?>
 <?php else: ?>
-<p>No projects are open.</p>
+<p class="empty">No projects are open.</p>
 <?php endif; ?>
 
 <?php sectionHeader('Recently Added'); ?>
@@ -150,5 +158,5 @@ renderTable(
 );
 ?>
 <?php else: ?>
-<p>Nothing yet. <a href="index.php?page=add-item">Add your first part.</a></p>
+<p class="empty">Nothing yet. <a href="index.php?page=add-item">Add your first part.</a></p>
 <?php endif; ?>

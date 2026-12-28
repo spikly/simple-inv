@@ -18,7 +18,7 @@ formMessage($formMessage);
 renderItemFilters($applied, $chips, $type, itemTypePage($type));
 
 if (!$items): ?>
-<p>No <?php echo strtolower($noun); ?> match.</p>
+<p class="empty">No <?php echo strtolower($noun); ?> match.</p>
 <?php
     return;
 endif;

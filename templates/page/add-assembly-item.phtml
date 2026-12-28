@@ -13,17 +13,17 @@ if (!$assembly): ?>
 endif;
 
 pageHeader('Add Part', [
-    'Back to Assembly' => 'index.php?page=view-assembly&assembly_id=' . (int)$assembly['assembly_id'],
+    'Back to Assembly' => backLink('index.php?page=view-assembly&assembly_id=' . (int)$assembly['assembly_id']),
 ]);
 ?>
-<p>Assembly: <strong><?php echo escapeHtml($assembly['assembly_name']); ?></strong></p>
+<p class="page-intro">Assembly: <strong><?php echo escapeHtml($assembly['assembly_name']); ?></strong></p>
 <?php if (!$options):
     formMessage($formMessage); ?>
 <p>Every item is already part of this assembly.</p>
 <?php
     return;
 endif; ?>
-<form method="post">
+<form method="post" class="form-panel">
 <?php
 formMessage($formMessage);
 

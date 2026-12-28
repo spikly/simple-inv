@@ -6,7 +6,7 @@
  */
 
 pageHeader('Add ' . $tax['label'], [
-    'Back to ' . $tax['plural'] => 'index.php?page=' . $tax['routes']['index'],
+    'Back to ' . $tax['plural'] => backLink('index.php?page=' . $tax['routes']['index']),
 ]);
 
 taxonomyForm($tax, 'add', $values, $formMessage);

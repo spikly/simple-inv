@@ -39,6 +39,14 @@ document.addEventListener("DOMContentLoaded", function()
         makeFilterPanel(panel);
     });
 
+    // On a phone the nav scrolls sideways, so bring the current section into view.
+    const currentLink = document.querySelector(".main-nav a.is-current");
+
+    if (currentLink) {
+        const nav = currentLink.closest(".main-nav");
+        nav.scrollLeft = currentLink.offsetLeft - (nav.clientWidth - currentLink.offsetWidth) / 2;
+    }
+
     const attributePicker = document.getElementById("item_attribute");
 
     if (attributePicker) {
@@ -446,23 +454,19 @@ function makeTableSortable(table) {
     }
 
     Array.from(headerRow.cells).forEach((cell, index) => {
-        if (!cell.textContent.trim()) {
+        if (!cell.textContent.trim() || cell.classList.contains("col-actions")) {
             return;
         }
 
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "sort-button";
+        button.append(...cell.childNodes);
+        button.addEventListener("click", () => sortTableByColumn(table, index, cell));
+
         cell.classList.add("is-sortable");
-        cell.setAttribute("role", "button");
-        cell.setAttribute("tabindex", "0");
-
-        const sort = () => sortTableByColumn(table, index, cell);
-
-        cell.addEventListener("click", sort);
-        cell.addEventListener("keydown", event => {
-            if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                sort();
-            }
-        });
+        cell.append(button);
     });
 }
 
@@ -545,11 +549,11 @@ function sortTableByColumn(table, index, headerCell) {
 
     Array.from(headerRow.cells).forEach(cell => {
         delete cell.dataset.sortDirection;
-        cell.classList.remove("is-sorted-asc", "is-sorted-desc");
+        cell.removeAttribute("aria-sort");
     });
 
     headerCell.dataset.sortDirection = ascending ? "asc" : "desc";
-    headerCell.classList.add(ascending ? "is-sorted-asc" : "is-sorted-desc");
+    headerCell.setAttribute("aria-sort", ascending ? "ascending" : "descending");
 }
 
 function sendAjaxRequest(url, data, onSuccess = () => {}, onError = (err) => console.error(err))
@@ -647,7 +651,7 @@ function attachFormSubmitHandler(dropdownId)
             formData: Object.fromEntries(formData.entries())
         };
         const errorContainer = document.getElementById("modal-error-message");
-        if (errorContainer) errorContainer.innerHTML = "";
+        if (errorContainer) errorContainer.remove();
 
         sendAjaxRequest("inc/ajax.php", requestData, 
             (data) => {
@@ -688,9 +692,9 @@ function showModalError(message)
     if (!errorContainer) {
         errorContainer = document.createElement("div");
         errorContainer.id = "modal-error-message";
-        errorContainer.style.color = "red";
-        errorContainer.style.marginBottom = "10px";
-        document.getElementById("modal-body").prepend(errorContainer);
+        errorContainer.className = "form-message form-error";
+        errorContainer.setAttribute("role", "alert");
+        document.querySelector("#modal-body h2").after(errorContainer);
     }
 
     errorContainer.innerHTML = message;

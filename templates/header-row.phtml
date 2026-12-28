@@ -3,19 +3,30 @@
  * $title and $extraHtml are raw HTML; escape user input first.
  *
  * @var string $class     Wrapper class.
+ * @var string $tag       h1 or h2.
  * @var string $title
- * @var array  $links     label => href.
- * @var string $extraHtml Appended inside the nav.
+ * @var array  $links     label => href, primaryLink() or backLink().
+ * @var string $extraHtml Appended to the links.
  */
+
+$back = array_filter($links, static fn ($link) => is_array($link) && $link['kind'] === 'back');
+$actions = array_diff_key($links, $back);
 ?>
 <div class="<?php echo $class; ?>">
-    <h2><?php echo $title; ?></h2>
-<?php if ($links || $extraHtml): ?>
-    <nav class="onpage-nav">
-<?php foreach ($links as $label => $href): ?>
-        <a href="<?php echo $href; ?>"><?php echo $label; ?></a>
+    <div class="header-title">
+<?php foreach ($back as $label => $link): ?>
+        <a href="<?php echo $link['href']; ?>" class="back-link"><?php echo $label; ?></a>
+<?php endforeach; ?>
+        <<?php echo $tag; ?>><?php echo $title; ?></<?php echo $tag; ?>>
+    </div>
+<?php if ($actions || $extraHtml): ?>
+    <div class="header-actions">
+<?php foreach ($actions as $label => $link): ?>
+        <a href="<?php echo is_array($link) ? $link['href'] : $link; ?>" class="button<?php
+            echo is_array($link) ? ' button-primary' : '';
+        ?>"><?php echo $label; ?></a>
 <?php endforeach; ?>
 <?php echo $extraHtml; ?>
-    </nav>
+    </div>
 <?php endif; ?>
 </div>

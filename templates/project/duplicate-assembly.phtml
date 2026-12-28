@@ -3,6 +3,6 @@
  * Inline, as it sits among the heading links.
  */
 ?>
-<form method="post" style="display:inline;" onsubmit="return confirm(<?php
+<form method="post" class="inline-form" onsubmit="return confirm(<?php
     echo jsString('Duplicate this assembly and all of its parts?');
-?>);"><input type="submit" name="duplicate_assembly_submit" value="Duplicate Assembly"></form>
+?>);"><input type="submit" name="duplicate_assembly_submit" value="Duplicate Assembly" class="secondary"></form>

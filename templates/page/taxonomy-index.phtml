@@ -18,18 +18,18 @@ renderTaxonomyFilters($tax, $filter);
 
 if (!$rows):
     if ($search !== ''): ?>
-<p>No <?php echo strtolower($tax['plural']); ?> match &ldquo;<?php echo escapeHtml($search); ?>&rdquo;.</p>
+<p class="empty">No <?php echo strtolower($tax['plural']); ?> match &ldquo;<?php echo escapeHtml($search); ?>&rdquo;.</p>
 <?php elseif ($filter !== ''): ?>
-<p>No <?php echo strtolower($tax['plural']); ?> match.</p>
+<p class="empty">No <?php echo strtolower($tax['plural']); ?> match.</p>
 <?php else: ?>
-<p>No <?php echo strtolower($tax['plural']); ?> yet.</p>
+<p class="empty">No <?php echo strtolower($tax['plural']); ?> yet.</p>
 <?php endif;
 
     return;
 endif;
 
 renderTable(
-    array_merge(['Name', 'Items'], array_keys($extraColumns), ['Edit']),
+    array_merge(['Name', 'Items'], array_keys($extraColumns), [TABLE_ACTIONS_HEADING]),
     $rows,
     static function ($row) use ($tax, $nameField, $extraColumns, $usage) {
         $id = $row[$tax['id']];

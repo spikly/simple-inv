@@ -16,9 +16,9 @@ if (!$assembly): ?>
 endif;
 
 pageHeader(escapeHtml($assembly['assembly_name']), [
-    'Add Part'        => 'index.php?page=add-assembly-item&assembly_id=' . $assemblyId,
+    'Add Part'        => primaryLink('index.php?page=add-assembly-item&assembly_id=' . $assemblyId),
     'Edit Assembly'   => 'index.php?page=edit-assembly&assembly_id=' . $assemblyId,
-    'Back to Project' => 'index.php?page=view-project&project_id=' . (int)$assembly['project_id'],
+    'Back to Project' => backLink('index.php?page=view-project&project_id=' . (int)$assembly['project_id']),
 ], templateHtml('project/duplicate-assembly'));
 
 formMessage($formMessage);
@@ -42,7 +42,7 @@ if ($items):
         array_merge(
             ['Item', 'Required', 'Allocated', 'Installed', 'Remaining'],
             array_map(static fn ($attribute) => escapeHtml($attribute['attr_name']), array_values($attributes)),
-            ['']
+            [TABLE_ACTIONS_HEADING]
         ),
         $items,
         static function ($item) use ($attributes, $attributeValues) {
@@ -78,7 +78,7 @@ if ($items):
 
     renderPagination($slice, 'parts');
 else: ?>
-<p>No parts assigned to this assembly.</p>
+<p class="empty">No parts assigned to this assembly.</p>
 <?php endif; ?>
 
 <?php if ($assembly['assembly_notes']): ?>

@@ -7,9 +7,10 @@
  * @var mixed  $formMessage Last result, or false.
  */
 
+navSection(itemTypePage($type));
 pageHeader('Edit ' . ITEM_TYPES[$type], $item ? [
-    'View ' . ITEM_TYPES[$type]           => 'index.php?page=view-item&item_id=' . $item['item_id'],
-    'Back to ' . ITEM_TYPE_PLURALS[$type] => 'index.php?page=' . itemTypePage($type),
+    'Back to ' . ITEM_TYPES[$type]    => backLink('index.php?page=view-item&item_id=' . $item['item_id']),
+    'All ' . ITEM_TYPE_PLURALS[$type] => 'index.php?page=' . itemTypePage($type),
     'Make it a ' . ITEM_TYPES[$other] => 'index.php?page=edit-item&item_id=' . $item['item_id']
         . '&amp;kind=' . $other,
 ] : []);
@@ -22,7 +23,7 @@ if (!$item):
 endif;
 ?>
 <?php if ($type !== itemTypeOf($item)): ?>
-<p class="form-message form-success">
+<p class="form-message form-warning">
     Filing this as a <?php echo strtolower(ITEM_TYPES[$type]); ?>.
     Pick its new categories and save to make the change.
 </p>

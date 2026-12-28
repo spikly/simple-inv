@@ -4,13 +4,13 @@
  */
 
 if (!$loans): ?>
-<p>This tool has never been signed out.</p>
+<p class="empty">This tool has never been signed out.</p>
 <?php
     return;
 endif;
 
 renderTable(
-    ['Signed Out To', 'Out', 'Due Back', 'Returned', 'Notes', 'Edit'],
+    ['Signed Out To', 'Out', 'Due Back', 'Returned', 'Notes', TABLE_ACTIONS_HEADING],
     $loans,
     static function ($loan) {
         $overdue = loanIsOverdue($loan['loan_due_at'], $loan['loan_in_at']);

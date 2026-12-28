@@ -1,24 +1,61 @@
 <?php
 
 /** $title and $extraHtml are raw HTML; escape any user data first. */
-function headerRow(string $class, string $title, array $links = [], string $extraHtml = ''): void
+function headerRow(string $class, string $tag, string $title, array $links = [], string $extraHtml = ''): void
 {
-    template('header-row', compact('class', 'title', 'links', 'extraHtml'));
+    template('header-row', compact('class', 'tag', 'title', 'links', 'extraHtml'));
+}
+
+/** The page's main action, for the $links of a header. */
+function primaryLink(string $href): array
+{
+    return ['href' => $href, 'kind' => 'primary'];
+}
+
+/** Shown above the title rather than among the actions. */
+function backLink(string $href): array
+{
+    return ['href' => $href, 'kind' => 'back'];
 }
 
 function pageHeader(string $title, array $links = [], string $extraHtml = ''): void
 {
-    headerRow('flex-nav', $title, $links, $extraHtml);
+    documentTitle($title);
+    headerRow('page-header', 'h1', $title, $links, $extraHtml);
+}
+
+/** Set by pageHeader(), read by the layout. $title is raw HTML; tags are dropped. */
+function documentTitle(?string $title = null): string
+{
+    static $page = '';
+
+    if ($title !== null) {
+        $page = trim(strip_tags(preg_replace('~<span class="count-badge">.*?</span>~', '', $title)));
+    }
+
+    return ($page === '' ? '' : $page . ' - ') . escapeHtml(siteTitle());
+}
+
+/** The nav route a page belongs to. Pages for both kinds of item set it themselves. */
+function navSection(?string $route = null): string
+{
+    static $section = '';
+
+    if ($route !== null) {
+        $section = $route;
+    }
+
+    return $section;
 }
 
 function sectionHeader(string $title, array $links = [], string $extraHtml = ''): void
 {
-    headerRow('flex-nav extra-padding', $title, $links, $extraHtml);
+    headerRow('section-header', 'h2', $title, $links, $extraHtml);
 }
 
-function countBadge(int $count, string $suffix = ''): string
+function countBadge(int $count): string
 {
-    return ' <span><span>' . $count . '</span>' . $suffix . '</span>';
+    return ' <span class="count-badge">' . $count . '</span>';
 }
 
 /** Per-field errors, filled by formMessage(). An array replaces what is held. */
@@ -87,6 +124,9 @@ function renderTaxonomyFilters(array $tax, string $value = ''): void
     ]);
 }
 
+/** For a column of links; the table template gives it its own class. */
+const TABLE_ACTIONS_HEADING = '<span class="visually-hidden">Actions</span>';
+
 /**
  * $rows takes one item and returns its cells as HTML strings. $columnClasses
  * maps a column position to a class put on both its heading and its cells.
@@ -104,17 +144,21 @@ function deleteSection(
 ): void {
     sectionHeader('Delete ' . $heading);
 
-    template('form/delete-section', [
-        'submitName'  => $submitName,
-        'buttonLabel' => $buttonLabel,
-        'confirmText' => $confirmText ?: 'Delete this ' . strtolower($heading) . '? This cannot be undone.',
-    ]);
+    confirmDeleteForm(
+        $submitName,
+        $buttonLabel,
+        $confirmText ?: 'Delete this ' . strtolower($heading) . '? This cannot be undone.'
+    );
 }
 
-/** Delete form guarded by a browser confirmation dialog. */
-function confirmDeleteForm(string $submitName, string $buttonLabel, string $confirmText): void
-{
-    template('form/confirm-delete', compact('submitName', 'buttonLabel', 'confirmText'));
+/** As deleteSection(), without the heading. */
+function confirmDeleteForm(
+    string $submitName,
+    string $buttonLabel,
+    string $confirmText,
+    string $note = 'This action cannot be undone.'
+): void {
+    template('form/delete-section', compact('submitName', 'buttonLabel', 'confirmText', 'note'));
 }
 
 function selectOptions(array $options, $selected): string
@@ -216,6 +260,14 @@ function formatQuantity($value): string
     $number = (float)$value;
 
     return rtrim(rtrim(number_format($number, 3, '.', ''), '0'), '.') ?: '0';
+}
+
+function progressCell(float $installed, float $required): string
+{
+    $percent = $required > 0 ? (int)min(100, round(($installed / $required) * 100)) : 0;
+
+    return '<span class="progress"><progress value="' . $percent . '" max="100" aria-hidden="true"></progress>'
+        . $percent . '%</span>';
 }
 
 function formatFileSize($bytes): string

@@ -4,6 +4,6 @@
  * @var mixed $formMessage Last result, or false.
  */
 
-pageHeader('Add Project', ['Back to Projects' => 'index.php?page=projects']);
+pageHeader('Add Project', ['Back to Projects' => backLink('index.php?page=projects')]);
 
 renderProjectForm($values, 'add_project', $formMessage);

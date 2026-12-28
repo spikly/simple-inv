@@ -711,7 +711,7 @@ function renderAttributeValueCounts(array $attribute): void
     sectionHeader('Values' . countBadge(count($rows)));
 
     if (!$rows) {
-        echo '<p>No items hold this attribute yet.</p>';
+        echo '<p class="empty">No items hold this attribute yet.</p>';
         return;
     }
 

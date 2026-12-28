@@ -10,7 +10,7 @@
 pageHeader('Labels' . countBadge(count($labels)), [
     'Location Labels' => 'index.php?page=labels&amp;type=location',
     'Item Labels'     => 'index.php?page=labels&amp;type=item',
-    'Print'           => '#print',
+    'Print'           => primaryLink('#print'),
 ]);
 ?>
 <p class="no-print">
@@ -28,7 +28,7 @@ pageHeader('Labels' . countBadge(count($labels)), [
 <?php endif; ?>
 
 <?php if (!$labels): ?>
-    <p>Nothing to make labels for.</p>
+    <p class="empty">Nothing to make labels for.</p>
 <?php else: ?>
     <div class="label-sheet">
         <?php foreach ($labels as $label): ?>

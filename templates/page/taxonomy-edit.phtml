@@ -10,7 +10,7 @@
  * @var ?string $blocker     Any other reason it cannot be deleted, eg sub-locations.
  */
 
-pageHeader('Edit ' . $tax['label'], ['Back to ' . $tax['plural'] => $indexUrl]);
+pageHeader('Edit ' . $tax['label'], ['Back to ' . $tax['plural'] => backLink($indexUrl)]);
 
 if (!$row):
     formMessage($formMessage); ?>

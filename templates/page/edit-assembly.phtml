@@ -11,9 +11,9 @@ if (!$assembly): ?>
     return;
 endif;
 
-pageHeader('Edit Assembly', ['Back to Assembly' => 'index.php?page=view-assembly&assembly_id=' . $assemblyId]);
+pageHeader('Edit Assembly', ['Back to Assembly' => backLink('index.php?page=view-assembly&assembly_id=' . $assemblyId)]);
 ?>
-<p>Project: <strong><?php echo escapeHtml($assembly['project_name']); ?></strong></p>
+<p class="page-intro">Project: <strong><?php echo escapeHtml($assembly['project_name']); ?></strong></p>
 <?php
 renderAssemblyForm($assembly, 'edit_assembly_submit', $formMessage);
 

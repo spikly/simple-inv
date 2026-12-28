@@ -16,17 +16,17 @@ if (!$project): ?>
 endif;
 
 pageHeader('Shopping List', [
-    'Back to Project' => 'index.php?page=view-project&project_id=' . $projectId,
+    'Back to Project' => backLink('index.php?page=view-project&project_id=' . $projectId),
 ]);
 
 formMessage(takeFlash());
 ?>
-<p>
+<p class="page-intro">
     What <strong><?php echo escapeHtml($project['project_name']); ?></strong> still needs, after everything
     already reserved for it or installed, and everything free in stock.
 </p>
 <?php if (!$hasRows): ?>
-<p>This project has no parts yet.</p>
+<p class="empty">This project has no parts yet.</p>
 <?php
     return;
 endif; ?>

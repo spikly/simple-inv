@@ -216,13 +216,19 @@ function stockChangeMessage(array $item, int $delta): string
 function renderItemNotes(array $item): void
 {
     sectionHeader('Notes');
-    notesBox(trim((string)$item['item_notes']) !== '' ? $item['item_notes'] : '-');
+
+    if (trim((string)$item['item_notes']) === '') {
+        echo '<p class="empty">No notes.</p>';
+        return;
+    }
+
+    notesBox($item['item_notes']);
 }
 
 /** $remove keeps the box ticked when a rejected save is redrawn. */
 function renderItemPhotoField(?string $image, bool $remove = false): void
 {
-    formRow('item_photo', 'Photo (optional)', templateHtml('item/photo-field', compact('image', 'remove')));
+    formRow('item_photo', 'Photo', templateHtml('item/photo-field', compact('image', 'remove')));
 }
 
 /**
@@ -397,7 +403,7 @@ function itemsIndexPage(?string $type): void
 
     $links['Import'] = 'index.php?page=import-items';
     $links['Add New ' . ($kind === null ? 'Item' : ITEM_TYPES[$kind])] =
-        'index.php?page=add-item' . ($kind === null ? '' : '&amp;kind=' . $kind);
+        primaryLink('index.php?page=add-item' . ($kind === null ? '' : '&amp;kind=' . $kind));
 
     template('page/items-index', [
         'type'        => $type,
@@ -514,9 +520,9 @@ function itemListingColumns(?string $type, array $selected = []): array
         };
     }
 
-    $columns['Edit'] = function (array $item) {
+    $columns[TABLE_ACTIONS_HEADING] = function (array $item) {
         return '<a href="index.php?page=edit-item&item_id=' . $item['item_id'] . '">Edit</a>'
-            . ' / <a href="index.php?page=add-item&duplicate=' . $item['item_id'] . '">Duplicate</a>';
+            . ' <a href="index.php?page=add-item&duplicate=' . $item['item_id'] . '">Duplicate</a>';
     };
 
     return $columns;

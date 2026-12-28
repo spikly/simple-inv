@@ -15,9 +15,10 @@ formMessage($formMessage);
 <?php if (isset($values['item_quantity_loaded'])): ?>
     <input type="hidden" name="item_quantity_loaded" value="<?php echo (int)$values['item_quantity_loaded']; ?>">
 <?php endif; ?>
-<?php // Side by side on wide screens; see .item-form-columns. ?>
 <div class="item-form-columns">
 <div class="item-form-main">
+<section class="form-panel">
+    <h2>Details</h2>
 <?php
 textField('item_name', ITEM_TYPES[$type] . ' Name', $values['item_name'] ?? '');
 textField('item_part_no', 'Manufacturers Part Number (optional)', $values['item_part_no'] ?? '');
@@ -28,12 +29,17 @@ textField(
     'url',
     ' placeholder="https://" maxlength="255"'
 );
-
-if ($type === 'part') {
+?>
+</section>
+<?php if ($type === 'part'): ?>
+<section class="form-panel">
+    <h2>Stock</h2>
+    <div class="field-grid field-grid-narrow">
+<?php
     textField('item_quantity', 'Item Quantity', $values['item_quantity'] ?? 1, 'number', ' min="0" step="1" required');
     textField(
         'item_min_quantity',
-        'Reorder Level (0 for no warning)',
+        'Reorder Level (0 for none)',
         $values['item_min_quantity'] ?? 0,
         'number',
         ' min="0"'
@@ -46,22 +52,35 @@ if ($type === 'part') {
         $values['item_measurement_unit'] ?? null,
         '<option value="0">Select</option>'
     );
-}
-
+?>
+    </div>
+</section>
+<?php endif; ?>
+<section class="form-panel">
+    <h2>Filed Under</h2>
+    <div class="field-grid">
+<?php
 foreach (itemTaxonomies() as $key => $tax) {
     itemTaxonomyField($key, $tax, $type, $options['item_' . $key], $values['item_' . $key] ?? null);
 }
 ?>
+    </div>
+</section>
 <?php if (!empty($values['duplicate_of'])): ?>
     <input type="hidden" name="duplicate_of" value="<?php echo (int)$values['duplicate_of']; ?>">
 <?php endif; ?>
-<?php
-renderItemPhotoField($values['item_image'] ?? null, !empty($values['remove_photo']));
-textareaField('item_notes', 'Notes (optional)', trim($values['item_notes'] ?? ''));
-?>
 </div>
 <div class="item-form-side">
+<section class="form-panel">
 <?php renderItemAttributeFields(is_array($values['attributes'] ?? null) ? $values['attributes'] : [], $type); ?>
+</section>
+<section class="form-panel">
+    <h2>Photo and Notes (optional)</h2>
+<?php
+renderItemPhotoField($values['item_image'] ?? null, !empty($values['remove_photo']));
+textareaField('item_notes', 'Notes', trim($values['item_notes'] ?? ''));
+?>
+</section>
 </div>
 </div>
 <?php submitButton($submitName); ?>

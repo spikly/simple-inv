@@ -7,47 +7,71 @@
  * @var mixed $formMessage Last result, or false.
  */
 
-pageHeader('Import Items', ['Back to Items' => 'index.php?page=items']);
+pageHeader('Import Items', ['Back to Items' => backLink('index.php?page=items')]);
 formMessage($formMessage);
 
 if (!$rows): ?>
-<p>
-    Upload a CSV with a heading row. The columns are the same ones
-    <a href="index.php?page=export-items">Export</a> produces, so an export makes a good template.
-    Every row is added as a new item: an import never updates the items you already have, so take out
-    any rows for those before you upload. The preview points out rows that look like an item you
-    already hold.
-</p>
-<p>
-    <strong>Name</strong>, <strong>Manufacturer</strong>, <strong>Categories</strong>,
-    <strong>Location</strong> and <strong>Status</strong> are required. Put more than one category in a cell
-    by separating them with <code>|</code>. Put an item in a sub-location by naming both, as
-    <code>Tool Chest &gt; Drawer 1</code>; a single name is always a location of its own.
-    Manufacturers, suppliers, categories, locations and statuses that
-    do not exist yet are created. A file exported before manufacturers were renamed still works: its
-    <strong>Brand</strong> column is read as <strong>Manufacturer</strong>.
-    <strong>Unit</strong> must match a measurement unit's symbol or name, and is pieces when blank.
-    <strong>Product URL</strong> is the page the thing was bought
-    from and must start <code>http://</code> or <code>https://</code>.
-    <strong>Type</strong> is <code>Part</code> or <code>Tool</code> and defaults to <code>Part</code>; it
-    decides which kind any categories the file creates will file, and a row naming a category that already
-    files the other kind is skipped. The Allocated column is ignored, because that comes from projects.
-</p>
-<p>
-    Give an item attributes with a column per attribute, headed <code><?php echo escapeHtml(ATTRIBUTE_CSV_PREFIX); ?>Thread Size</code>
-    and so on. A blank cell leaves that attribute off the item. Attributes that do not exist yet are created,
-    not used as a filter; change that on the <a href="index.php?page=attributes">Attributes</a> page.
-    A <strong>Colour</strong> column from an older export is read as the Colour attribute.
-</p>
-<form method="post" enctype="multipart/form-data">
+<form method="post" enctype="multipart/form-data" class="form-panel">
 <?php
     formRow('csv_file', 'CSV File', '<input type="file" name="csv_file" id="csv_file"'
         . ' accept=".csv,text/csv" required' . invalidAttributes('csv_file') . '>');
 ?>
-    <p>
+    <p class="hint">
+        Upload a CSV with a heading row. The columns are the same ones
+        <a href="index.php?page=export-items">Export</a> produces, so an export makes a good template.
+        You can check every row before anything is saved.
+    </p>
+    <p class="form-actions">
         <input type="submit" name="import_upload" value="Preview Import">
     </p>
 </form>
+<p>
+    Every row is added as a new item: an import never updates the items you already have, so take out
+    any rows for those before you upload. The preview points out rows that look like an item you
+    already hold.
+</p>
+<?php sectionHeader('Columns'); ?>
+<dl class="guide">
+    <dt>Required</dt>
+    <dd>
+        <strong>Name</strong>, <strong>Manufacturer</strong>, <strong>Categories</strong>,
+        <strong>Location</strong> and <strong>Status</strong>. Manufacturers, suppliers, categories,
+        locations and statuses that do not exist yet are created.
+    </dd>
+    <dt>Categories</dt>
+    <dd>Separate more than one with <code>|</code>.</dd>
+    <dt>Location</dt>
+    <dd>
+        Put an item in a sub-location by naming both, as <code>Tool Chest &gt; Drawer 1</code>; a single
+        name is always a location of its own.
+    </dd>
+    <dt>Type</dt>
+    <dd>
+        <code>Part</code> or <code>Tool</code>, and <code>Part</code> when blank. It decides which kind any
+        categories the file creates will file, and a row naming a category that already files the other
+        kind is skipped.
+    </dd>
+    <dt>Unit</dt>
+    <dd>Must match a measurement unit's symbol or name, and is pieces when blank.</dd>
+    <dt>Product URL</dt>
+    <dd>
+        The page the thing was bought from, starting <code>http://</code> or <code>https://</code>.
+    </dd>
+    <dt>Attributes</dt>
+    <dd>
+        A column per attribute, headed <code><?php echo escapeHtml(ATTRIBUTE_CSV_PREFIX); ?>Thread Size</code>
+        and so on. A blank cell leaves that attribute off the item. Attributes that do not exist yet are
+        created, not used as a filter; change that on the
+        <a href="index.php?page=attributes">Attributes</a> page.
+    </dd>
+    <dt>Allocated</dt>
+    <dd>Ignored, because that comes from projects.</dd>
+    <dt>Older exports</dt>
+    <dd>
+        A <strong>Brand</strong> column is read as <strong>Manufacturer</strong>, and a
+        <strong>Colour</strong> column as the Colour attribute.
+    </dd>
+</dl>
 <?php
     return;
 endif; ?>
@@ -97,15 +121,16 @@ renderTable(
                         . '<small class="row-note">' . escapeHtml($row['duplicate']) . '</small>'
                     : '<span class="stock stock-ok">Will import</span>'),
         ];
-    }
+    },
+    [0 => 'col-line', 9 => 'col-result']
 );
 ?>
 
 <form method="post">
-    <p>
+    <p class="form-actions">
         <?php if ($valid): ?>
             <input type="submit" name="import_confirm" value="Import <?php echo count($valid); ?> Items">
         <?php endif; ?>
-        <input type="submit" name="import_cancel" value="Cancel" class="delete">
+        <input type="submit" name="import_cancel" value="Cancel" class="secondary">
     </p>
 </form>

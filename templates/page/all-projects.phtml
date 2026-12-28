@@ -4,18 +4,18 @@
  * @var array $slice    From paginate().
  */
 
-pageHeader('Projects' . countBadge($slice['total']), ['Add Project' => 'index.php?page=add-project']);
+pageHeader('Projects' . countBadge($slice['total']), ['Add Project' => primaryLink('index.php?page=add-project')]);
 
 formMessage(takeFlash());
 
 if (!$projects): ?>
-<p>No projects have been created.</p>
+<p class="empty">No projects have been created.</p>
 <?php
     return;
 endif;
 
 renderTable(
-    ['Project', 'Reference', 'Status', 'Assemblies', 'Required', 'Installed', ''],
+    ['Project', 'Reference', 'Status', 'Assemblies', 'Required', 'Installed', 'Progress', TABLE_ACTIONS_HEADING],
     $projects,
     static function ($project) {
         $id = (int)$project['project_id'];
@@ -28,6 +28,7 @@ renderTable(
             (int)$project['assembly_count'],
             formatQuantity($project['required_quantity']),
             formatQuantity($project['installed_quantity']),
+            progressCell((float)$project['installed_quantity'], (float)$project['required_quantity']),
             '<a href="index.php?page=edit-project&project_id=' . $id . '">Edit</a>',
         ];
     }

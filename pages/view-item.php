@@ -42,9 +42,9 @@ $view = [
 
 if ($item) {
     if ($type === 'tool') {
-        $links[$signLink] = 'index.php?page=loan-tool&item_id=' . $item['item_id'];
+        $links[$signLink] = primaryLink('index.php?page=loan-tool&item_id=' . $item['item_id']);
     } else {
-        $links['Add Stock'] = 'index.php?page=adjust-stock&item_id=' . $item['item_id'];
+        $links['Add Stock'] = primaryLink('index.php?page=adjust-stock&item_id=' . $item['item_id']);
     }
 
     $links['Edit ' . ITEM_TYPES[$type]] = 'index.php?page=edit-item&item_id=' . $item['item_id'];

@@ -21,16 +21,45 @@ if (in_array($currentPage, ['export-items', 'download-file'], true)) {
 }
 
 $navigation = [
-    'Dashboard'     => 'dashboard',
-    'Parts'         => 'parts',
-    'Tools'         => 'tools',
-    'Projects'      => 'projects',
-    'Categories'    => 'categories',
-    'Manufacturers' => 'manufacturers',
-    'Suppliers'     => 'suppliers',
-    'Locations'     => 'locations',
-    'Statuses'      => 'statuses',
-    'Attributes'    => 'attributes',
+    [
+        'Dashboard' => 'dashboard',
+        'Parts'     => 'parts',
+        'Tools'     => 'tools',
+        'Projects'  => 'projects',
+    ],
+    [
+        'Categories'    => 'categories',
+        'Manufacturers' => 'manufacturers',
+        'Suppliers'     => 'suppliers',
+        'Locations'     => 'locations',
+        'Statuses'      => 'statuses',
+        'Attributes'    => 'attributes',
+    ],
 ];
 
-template('layout', compact('currentPage', 'navigation', 'pages'));
+$sections = [
+    'dashboard'    => ['dashboard'],
+    'parts'        => ['all-parts', 'adjust-stock'],
+    'tools'        => ['all-tools', 'loan-tool', 'edit-loan'],
+    'projects'     => [
+        'all-projects', 'add-project', 'edit-project', 'view-project', 'shopping-list',
+        'add-assembly', 'edit-assembly', 'view-assembly', 'add-assembly-item', 'edit-assembly-item',
+    ],
+    'categories'    => ['all-categories', 'add-category', 'edit-category'],
+    'manufacturers' => ['all-manufacturers', 'add-manufacturer', 'edit-manufacturer'],
+    'suppliers'     => ['all-suppliers', 'add-supplier', 'edit-supplier'],
+    'locations'     => ['all-locations', 'add-location', 'edit-location'],
+    'statuses'      => ['all-statuses', 'add-status', 'edit-status'],
+    'attributes'    => ['all-attributes', 'add-attribute', 'edit-attribute'],
+];
+
+foreach ($sections as $route => $files) {
+    if (in_array($currentPage, $files, true)) {
+        navSection($route);
+    }
+}
+
+$content = pageHtml($currentPage);
+$section = navSection();
+
+template('layout', compact('content', 'currentPage', 'section', 'navigation', 'pages'));

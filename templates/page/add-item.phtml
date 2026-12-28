@@ -7,8 +7,9 @@
  * @var mixed  $formMessage   Last result, or false.
  */
 
+navSection(itemTypePage($type));
 pageHeader('Add ' . ITEM_TYPES[$type], [
-    'Back to ' . ITEM_TYPE_PLURALS[$type] => 'index.php?page=' . itemTypePage($type),
+    'Back to ' . ITEM_TYPE_PLURALS[$type] => backLink('index.php?page=' . itemTypePage($type)),
     'Add a ' . ITEM_TYPES[$other] . ' Instead' => 'index.php?page=add-item&kind=' . $other,
 ]);
 

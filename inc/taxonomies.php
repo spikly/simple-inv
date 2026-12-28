@@ -859,13 +859,15 @@ function taxonomyIndexPage(string $key): void
     $slice = paginate(taxonomyRowCount($tax, $search, $filter));
     $rows = taxonomyRows($tax, $search, $slice, $filter);
 
-    $links = ['Add New ' . $tax['label'] => 'index.php?page=' . $tax['routes']['add']];
+    $links = [];
 
     // Labels for what the search shows, not every location.
     if ($key === 'location' && $rows) {
         $links['Labels'] = 'index.php?page=labels&amp;type=location'
             . ($search !== '' ? '&amp;q=' . escapeHtml(urlencode($search)) : '');
     }
+
+    $links['Add New ' . $tax['label']] = primaryLink('index.php?page=' . $tax['routes']['add']);
 
     template('page/taxonomy-index', [
         'tax'          => $tax,
