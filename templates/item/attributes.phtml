@@ -1,0 +1,29 @@
+<?php
+/**
+ * The view page's Attributes section. A filterable value links to the listing
+ * of everything else holding it.
+ *
+ * @var array  $attributes From fetchItemAttributes().
+ * @var string $type       'part' or 'tool'.
+ */
+
+if (!$attributes): ?>
+<p>None set.</p>
+<?php
+    return;
+endif;
+?>
+<div class="item-property-container">
+<?php
+foreach ($attributes as $attribute) {
+    $value = escapeHtml($attribute['attr_value']);
+
+    if ($attribute['attr_filterable']) {
+        $value = '<a href="' . escapeHtml(attributeFilterUrl((int)$attribute['attr_id'], $attribute['attr_value'], $type))
+            . '">' . $value . '</a>';
+    }
+
+    itemProperty(escapeHtml($attribute['attr_name']), '<p>' . $value . '</p>');
+}
+?>
+</div>

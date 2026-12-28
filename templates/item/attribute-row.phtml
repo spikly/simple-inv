@@ -1,0 +1,17 @@
+<?php
+/**
+ * One attribute's value on the item form. Id 0 is the blank row app.js copies.
+ *
+ * @var int    $id
+ * @var string $name  Attribute name.
+ * @var string $value
+ */
+
+$field = 'attribute_' . $id;
+
+formRow($field, escapeHtml($name), '<div class="attribute-value">'
+    . '<input type="text" name="attributes[' . $id . ']" id="' . $field . '"'
+    . ' value="' . escapeHtml($value) . '" list="attribute_values_' . $id . '"'
+    . ' maxlength="' . ATTRIBUTE_VALUE_MAX_LENGTH . '"' . invalidAttributes($field) . '>'
+    . '<button type="button" class="attribute-remove" aria-label="Remove ' . escapeHtml($name) . '">Remove</button>'
+    . '</div>');

@@ -39,6 +39,12 @@ document.addEventListener("DOMContentLoaded", function()
         makeCollapsibleFilters(bar);
     });
 
+    const attributePicker = document.getElementById("item_attribute");
+
+    if (attributePicker) {
+        makeAttributePicker(attributePicker);
+    }
+
     const bulkBar = document.getElementById("bulk-items");
 
     if (bulkBar) {
@@ -371,6 +377,57 @@ function makeBulkBar(form) {
 
     showField();
     update();
+}
+
+/**
+ * The item form's attribute picker. Choosing an attribute adds a row for its
+ * value, or focuses the row already there. A removed row's value goes on save.
+ */
+function makeAttributePicker(picker) {
+    const rows = document.getElementById("attribute-rows");
+    const template = document.getElementById("attribute-row-template");
+
+    picker.addEventListener("change", () => {
+        const id = picker.value;
+
+        if (!id || id === "0") {
+            return;
+        }
+
+        const name = picker.selectedOptions[0].textContent;
+        let input = document.getElementById("attribute_" + id);
+
+        if (!input) {
+            const row = template.content.firstElementChild.cloneNode(true);
+            const label = row.querySelector("label");
+
+            input = row.querySelector("input");
+            input.id = "attribute_" + id;
+            input.name = "attributes[" + id + "]";
+            input.setAttribute("list", "attribute_values_" + id);
+            label.textContent = name;
+            label.htmlFor = input.id;
+            row.querySelector(".attribute-remove").setAttribute("aria-label", "Remove " + name);
+
+            rows.appendChild(row);
+        }
+
+        // Back to the placeholder, ready for the next one.
+        picker.selectedIndex = 0;
+        picker.dispatchEvent(new Event("change", { bubbles: true }));
+        input.focus();
+    });
+
+    rows.addEventListener("click", event => {
+        const button = event.target.closest(".attribute-remove");
+
+        if (!button) {
+            return;
+        }
+
+        button.form.dataset.changed = "true";
+        button.closest(".form-row").remove();
+    });
 }
 
 /** Click a heading to sort by that column; the first row holds the headings. */

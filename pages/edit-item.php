@@ -89,6 +89,7 @@ if ($item && isset($_POST['edit_item_submit'])) {
                 );
 
                 saveItemCategories($editId, itemCategoryIds($_POST));
+                saveItemAttributes($editId, $_POST);
 
                 if ($type === 'part') {
                     // This form sets the quantity, so log the difference.

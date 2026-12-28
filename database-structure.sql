@@ -39,6 +39,37 @@ CREATE TABLE IF NOT EXISTS `categories_items` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `inv_attributes`
+--
+-- Attributes items can be given a value for, eg Thread Size. Filterable ones
+-- are offered as filters on the listings.
+--
+
+CREATE TABLE IF NOT EXISTS `inv_attributes` (
+  `attr_id` int(11) NOT NULL AUTO_INCREMENT,
+  `attr_name` varchar(191) NOT NULL,
+  `attr_filterable` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`attr_id`),
+  UNIQUE KEY `uq_attr_name` (`attr_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `inv_item_attributes`
+--
+
+CREATE TABLE IF NOT EXISTS `inv_item_attributes` (
+  `item_id` int(11) NOT NULL,
+  `attr_id` int(11) NOT NULL,
+  `attr_value` varchar(191) NOT NULL,
+  PRIMARY KEY (`item_id`,`attr_id`),
+  KEY `idx_attr_value` (`attr_id`,`attr_value`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `inv_brands`
 --
 
@@ -326,6 +357,13 @@ CREATE TABLE IF NOT EXISTS inv_assembly_items (
 ALTER TABLE `categories_items`
   ADD CONSTRAINT `categories_items_ibfk_1` FOREIGN KEY (`cat_id`) REFERENCES `inv_categories` (`cat_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `categories_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `inv_items` (`item_id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `inv_item_attributes`
+--
+ALTER TABLE `inv_item_attributes`
+  ADD CONSTRAINT `fk_item_attr_item` FOREIGN KEY (`item_id`) REFERENCES `inv_items` (`item_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_item_attr_attr` FOREIGN KEY (`attr_id`) REFERENCES `inv_attributes` (`attr_id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `inv_locations`

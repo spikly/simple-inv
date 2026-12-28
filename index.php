@@ -30,6 +30,7 @@ $navigation = [
     'Suppliers'     => 'suppliers',
     'Locations'     => 'locations',
     'Statuses'      => 'statuses',
+    'Attributes'    => 'attributes',
 ];
 
 template('layout', compact('currentPage', 'navigation', 'pages'));

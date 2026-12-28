@@ -1,0 +1,42 @@
+<?php
+/**
+ * The item form's Attributes section. Choosing from the picker adds a row,
+ * built from the template below; see makeAttributePicker() in app.js.
+ *
+ * @var array  $rows        Id => ['name' => ..., 'value' => ...].
+ * @var string $type        'part' or 'tool'.
+ * @var array  $options     Every attribute, id => name.
+ * @var array  $suggestions Id => values already in use, offered as the value is typed.
+ */
+
+sectionHeader('Attributes');
+?>
+<div class="attribute-rows" id="attribute-rows">
+<?php
+foreach ($rows as $id => $row) {
+    template('item/attribute-row', ['id' => $id, 'name' => $row['name'], 'value' => $row['value']]);
+}
+?>
+</div>
+<template id="attribute-row-template">
+<?php template('item/attribute-row', ['id' => 0, 'name' => '', 'value' => '']); ?>
+</template>
+<?php foreach ($suggestions as $id => $values): ?>
+<datalist id="attribute_values_<?php echo (int)$id; ?>">
+<?php foreach ($values as $value): ?>
+    <option value="<?php echo escapeHtml($value); ?>">
+<?php endforeach; ?>
+</datalist>
+<?php endforeach; ?>
+<?php
+// The id and "+" button are those the add-new modal looks for. Saving ignores
+// the picker's own value.
+formRow('item_attribute', 'Add an Attribute', templateHtml('item/taxonomy-field', [
+    'key'      => 'attribute',
+    'tax'      => taxonomy('attribute'),
+    'name'     => 'item_attribute',
+    'type'     => $type,
+    'multiple' => false,
+    'options'  => $options,
+    'selected' => null,
+]));

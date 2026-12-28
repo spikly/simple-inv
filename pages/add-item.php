@@ -50,6 +50,7 @@ if (isset($_POST['add_item_submit'])) {
                 );
 
                 saveItemCategories($id, itemCategoryIds($_POST));
+                saveItemAttributes($id, $_POST);
 
                 if ($source) {
                     copyItemFiles($source['item_id'], $id);

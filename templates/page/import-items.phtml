@@ -33,6 +33,11 @@ if (!$rows): ?>
     decides which kind any categories the file creates will file, and a row naming a category that already
     files the other kind is skipped. The Allocated column is ignored, because that comes from projects.
 </p>
+<p>
+    Give an item attributes with a column per attribute, headed <code><?php echo escapeHtml(ATTRIBUTE_CSV_PREFIX); ?>Thread Size</code>
+    and so on. A blank cell leaves that attribute off the item. Attributes that do not exist yet are created,
+    not used as a filter; change that on the <a href="index.php?page=attributes">Attributes</a> page.
+</p>
 <form method="post" enctype="multipart/form-data">
 <?php
     formRow('csv_file', 'CSV File', '<input type="file" name="csv_file" id="csv_file"'
@@ -66,7 +71,7 @@ endif; ?>
 
 <?php
 renderTable(
-    ['Line', 'Name', 'Type', 'Manufacturer', 'Categories', 'Location', 'Status', 'Quantity', 'Result'],
+    ['Line', 'Name', 'Type', 'Manufacturer', 'Categories', 'Location', 'Status', 'Quantity', 'Attributes', 'Result'],
     $rows,
     static function ($row) {
         return [
@@ -78,6 +83,11 @@ renderTable(
             escapeHtml($row['location']),
             escapeHtml($row['status']),
             $row['type'] === 'tool' ? '-' : escapeHtml($row['quantity'] !== '' ? $row['quantity'] : '1'),
+            escapeHtml(implode(', ', array_map(
+                static fn ($name, $value) => $name . ': ' . $value,
+                array_keys($row['attributes']),
+                $row['attributes']
+            ))),
             $row['error']
                 ? '<span class="stock stock-over">' . escapeHtml($row['error']) . '</span>'
                 : ($row['duplicate']

@@ -9,6 +9,7 @@
  *
  * Set only when the item was found:
  * @var array   $categories    Category ids.
+ * @var array   $attributes    From fetchItemAttributes().
  * @var array   $files
  * @var array   $loans         Sign-out history (tools).
  * @var array   $loanSlice     (tools)
@@ -139,6 +140,9 @@ $properties = [
 </div>
 </div>
 <?php
+
+sectionHeader('Attributes', ['Edit Attributes' => 'index.php?page=edit-item&item_id=' . $item['item_id'] . '#attribute-rows']);
+renderItemAttributes($attributes, $type);
 
 if ($type === 'tool') {
     sectionHeader('Sign-Out History', [

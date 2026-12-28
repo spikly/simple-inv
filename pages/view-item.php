@@ -52,6 +52,7 @@ if ($item) {
     $links['Label'] = 'index.php?page=labels&type=item&item_id=' . $item['item_id'];
 
     $view['categories'] = fetchItemCategoryIds($itemId);
+    $view['attributes'] = fetchItemAttributes($itemId);
     $view['files'] = fetchItemFiles($itemId);
 
     if ($type === 'tool') {

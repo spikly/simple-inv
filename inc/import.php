@@ -51,7 +51,7 @@ const IMPORT_TAXONOMY_COLUMNS = [
 
 const IMPORT_SESSION_KEY = 'import_rows';
 
-const IMPORT_ROW_VERSION = 4;
+const IMPORT_ROW_VERSION = 5;
 
 function storeImportPreview(array $rows): void
 {
@@ -114,9 +114,29 @@ function parseItemCsv(array $upload): array
 
     // Column order and heading case do not matter.
     $columns = [];
+    $attributeColumns = [];
 
     foreach ($heading as $index => $label) {
-        $label = strtolower(trim((string)$label));
+        $label = trim((string)$label);
+
+        if (preg_match('/^' . preg_quote(rtrim(ATTRIBUTE_CSV_PREFIX), '/') . '(.*)$/i', $label, $match)) {
+            $name = trim($match[1]);
+            $key = mb_strtolower($name);
+
+            if ($name === '' || mb_strlen($name) > TAXONOMY_NAME_MAX_LENGTH) {
+                return ['error' => 'The "' . $label . '" column needs an attribute name of up to '
+                    . TAXONOMY_NAME_MAX_LENGTH . ' characters.'];
+            }
+
+            if (isset($attributeColumns[$key])) {
+                return ['error' => 'The file has more than one column for the "' . $name . '" attribute.'];
+            }
+
+            $attributeColumns[$key] = ['name' => $name, 'index' => $index];
+            continue;
+        }
+
+        $label = strtolower($label);
         $columns[IMPORT_COLUMN_ALIASES[$label] ?? $label] = $index;
     }
 
@@ -139,7 +159,7 @@ function parseItemCsv(array $upload): array
             continue;
         }
 
-        $row = importRow($record, $columns, $known, $line);
+        $row = importRow($record, $columns, $attributeColumns, $known, $line);
 
         if ($row['error'] === null) {
             $key = importItemKey($row['name'], $row['manufacturer']);
@@ -179,7 +199,7 @@ function importKnownNames(): array
 {
     $known = ['category' => []];
 
-    foreach (array_keys(IMPORT_TAXONOMY_COLUMNS) as $key) {
+    foreach ([...array_keys(IMPORT_TAXONOMY_COLUMNS), 'attribute'] as $key) {
         $known[$key] = array_map('mb_strtolower', array_map('strval', taxonomyOptions($key)));
     }
 
@@ -212,12 +232,13 @@ function importExistingItems(): array
     return $existing;
 }
 
-/** Changing which keys a row holds means bumping IMPORT_ROW_VERSION. */
-function importRow(array $record, array $columns, array $known, int $line): array
+/**
+ * $attributeColumns is lowercased name => ['name' => ..., 'index' => ...].
+ * Changing which keys a row holds means bumping IMPORT_ROW_VERSION.
+ */
+function importRow(array $record, array $columns, array $attributeColumns, array $known, int $line): array
 {
-    $value = function (string $column) use ($record, $columns) {
-        $index = $columns[$column] ?? null;
-
+    $cell = function (?int $index) use ($record) {
         $cell = ($index === null) ? '' : trim((string)($record[$index] ?? ''));
 
         // Undo csvSafeCell().
@@ -225,6 +246,19 @@ function importRow(array $record, array $columns, array $known, int $line): arra
             ? substr($cell, 1)
             : $cell;
     };
+
+    $value = fn (string $column) => $cell($columns[$column] ?? null);
+
+    // Name => value; a blank cell sets nothing.
+    $attributes = [];
+
+    foreach ($attributeColumns as $column) {
+        $attributeValue = $cell($column['index']);
+
+        if ($attributeValue !== '') {
+            $attributes[$column['name']] = $attributeValue;
+        }
+    }
 
     $categories = array_values(array_filter(array_map('trim', explode('|', $value('categories'))), 'strlen'));
 
@@ -244,6 +278,7 @@ function importRow(array $record, array $columns, array $known, int $line): arra
         'min_quantity' => $value('min quantity'),
         'unit'         => $value('unit'),
         'notes'        => $value('notes'),
+        'attributes'   => $attributes,
         'creates'      => [],
         'duplicate'    => null,
         'error'        => null,
@@ -284,6 +319,14 @@ function importRow(array $record, array $columns, array $known, int $line): arra
         }
     }
 
+    foreach ($attributes as $name => $attributeValue) {
+        if (mb_strlen($attributeValue) > ATTRIBUTE_VALUE_MAX_LENGTH) {
+            $row['error'] = $name . ' is longer than ' . ATTRIBUTE_VALUE_MAX_LENGTH . ' characters.';
+
+            return $row;
+        }
+    }
+
     foreach (array_merge(explode(LOCATION_PATH_SEPARATOR, $row['location']), $categories) as $name) {
         if (mb_strlen(trim($name)) > 191) {
             $row['error'] = '"' . mb_substr(trim($name), 0, 40) . '..." is longer than 191 characters.';
@@ -311,6 +354,12 @@ function importRow(array $record, array $columns, array $known, int $line): arra
 
         if ($name !== '' && !in_array(mb_strtolower($name), $known[$key], true)) {
             $row['creates'][] = taxonomy($key)['label'] . ': ' . $name;
+        }
+    }
+
+    foreach (array_keys($attributes) as $name) {
+        if (!in_array(mb_strtolower($name), $known['attribute'], true)) {
+            $row['creates'][] = taxonomy('attribute')['label'] . ': ' . $name;
         }
     }
 
@@ -450,7 +499,10 @@ function importItemRows(array $rows): array
     $imported = 0;
     $skipped = 0;
 
-    dbTransaction(function () use ($rows, &$imported, &$skipped) {
+    // Lowercased name => id, so each attribute is looked up or created once.
+    $attributeIds = [];
+
+    dbTransaction(function () use ($rows, &$imported, &$skipped, &$attributeIds) {
         foreach ($rows as $row) {
             if (!empty($row['error']) || importCategoryKindClash($row)) {
                 $skipped++;
@@ -508,6 +560,18 @@ function importItemRows(array $rows): array
             }
 
             saveItemCategories($itemId, array_filter($categoryIds));
+
+            $attributeValues = [];
+
+            foreach ($row['attributes'] as $name => $attributeValue) {
+                $id = $attributeIds[mb_strtolower($name)] ??= resolveTaxonomyId('attribute', $name, true);
+
+                if ($id !== null) {
+                    $attributeValues[$id] = $attributeValue;
+                }
+            }
+
+            writeItemAttributes($itemId, $attributeValues);
 
             if ($row['type'] === 'part') {
                 recordStockMovement($itemId, (float)$quantity, 'imported', 'Line ' . $row['line']);

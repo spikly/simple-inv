@@ -135,12 +135,50 @@ function taxonomies(): array
             'routes'     => ['index' => 'statuses', 'add' => 'add-status', 'edit' => 'edit-status'],
             'fields'     => ['status_name' => 'Status Name'],
         ],
+        // Not a column of the item, so kept off the item form's dropdowns and
+        // the filter bar; see inc/attributes.php. Deleting one takes its values.
+        'attribute' => [
+            'label'          => 'Attribute',
+            'plural'         => 'Attributes',
+            'table'          => 'inv_attributes',
+            'id'             => 'attr_id',
+            'param'          => 'attribute_id',
+            'usedBy'         => ['inv_item_attributes', 'attr_id'],
+            'submit'         => 'attr',
+            'routes'         => ['index' => 'attributes', 'add' => 'add-attribute', 'edit' => 'edit-attribute'],
+            'fields'         => [
+                'attr_name'       => 'Attribute Name',
+                'attr_filterable' => [
+                    'label'   => 'Use as a Filter',
+                    'type'    => 'select',
+                    'options' => ['0' => 'No', '1' => 'Yes'],
+                    'default' => '0',
+                ],
+            ],
+            'columns'        => ['Filter' => 'attributeFilterableCell'],
+            'filter'         => [
+                'param'   => 'filterable',
+                'column'  => 't.attr_filterable',
+                'label'   => 'Filter',
+                'any'     => 'Filter or Not',
+                'options' => ['1' => 'Used as a Filter', '0' => 'Not a Filter'],
+            ],
+            'nameCell'       => 'attributeNameCell',
+            'standalone'     => true,
+            'deleteCascades' => true,
+        ],
     ];
 }
 
 function taxonomy(string $key): array
 {
     return taxonomies()[$key];
+}
+
+/** Those that are a column of the item. */
+function itemTaxonomies(): array
+{
+    return array_filter(taxonomies(), static fn (array $tax) => empty($tax['standalone']));
 }
 
 function categoryTypeCell(array $row): string
@@ -682,7 +720,8 @@ function taxonomyValues(array $tax, array $input, $id = null): array
         $errors[$nameField] = $tax['label'] . ' name cannot be longer than '
             . TAXONOMY_NAME_MAX_LENGTH . ' characters';
     } elseif (taxonomyNameTaken($tax, $values, $id)) {
-        $errors[$nameField] = 'There is already a ' . strtolower($tax['label']) . ' called "'
+        $errors[$nameField] = 'There is already ' . (preg_match('/^[aeiou]/i', $tax['label']) ? 'an ' : 'a ')
+            . strtolower($tax['label']) . ' called "'
             . escapeHtml($values[$nameField]) . '"'
             . (empty($values[$tax['uniqueWith'] ?? '']) ? '' : ' in there') . '.';
     }
@@ -876,7 +915,7 @@ function taxonomyEditPage(string $key): void
         // items, which would otherwise be blamed for the real reason.
         if ($blocker !== null) {
             $formMessage = errorMessage($blocker);
-        } elseif ($inUse > 0) {
+        } elseif ($inUse > 0 && empty($tax['deleteCascades'])) {
             $formMessage = errorMessage(
                 $inUse . ' ' . ($inUse === 1 ? 'item still uses' : 'items still use')
                 . ' this ' . strtolower($tax['label']) . ', so it cannot be deleted.'

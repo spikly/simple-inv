@@ -1,6 +1,6 @@
 <?php
 /**
- * One dropdown per taxonomy plus a search, combined with AND.
+ * One dropdown per taxonomy and filterable attribute plus a search, combined with AND.
  *
  * @var string  $page
  * @var string  $search
@@ -24,9 +24,9 @@ filterField(
 // The kind counts only when it has a dropdown of its own below.
 $showKind = ($kind === null && !$inCategory);
 $active = count(array_filter(
-    array_merge($showKind ? ['kind'] : [], array_column(taxonomies(), 'param')),
+    array_merge($showKind ? ['kind'] : [], array_column(itemTaxonomies(), 'param')),
     fn($param) => (string)queryParam($param) !== ''
-));
+)) + count(attributeFilters());
 ?>
     <button type="button" class="filter-toggle" aria-expanded="false" hidden>
         Filters<?php if ($active): ?> (<?php echo $active; ?>)<?php endif; ?>
@@ -45,7 +45,7 @@ if ($showKind) {
     );
 }
 
-foreach (taxonomies() as $key => $tax) {
+foreach (itemTaxonomies() as $key => $tax) {
     $id = 'filter_' . $tax['param'];
 
     // On a listing pinned to one kind, the other kind's categories match nothing.
@@ -64,6 +64,8 @@ foreach (taxonomies() as $key => $tax) {
         'filter-option'
     );
 }
+
+renderAttributeFilters($kind);
 
 filterActions($page, $hasFilters);
 ?>

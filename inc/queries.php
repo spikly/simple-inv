@@ -147,7 +147,7 @@ function itemFilters(?string $pinnedKind = null): array
     $params = [];
     $applied = [];
 
-    foreach (taxonomies() as $key => $tax) {
+    foreach (itemTaxonomies() as $key => $tax) {
         $value = queryParam($tax['param']);
 
         if ($value === false || $value === '') {
@@ -172,6 +172,10 @@ function itemFilters(?string $pinnedKind = null): array
         $clauses[] = ITEM_KIND_FILTER;
         $params['item_kind'] = $kind;
     }
+
+    [$attributeClauses, $attributeParams] = attributeFilterClauses();
+    $clauses = array_merge($clauses, $attributeClauses);
+    $params += $attributeParams;
 
     // Cast to integers, so safe to inline.
     $ids = array_unique(array_filter(array_map('intval', explode(',', (string)queryParam('ids')))));
@@ -230,11 +234,12 @@ function fetchItemIds(string $where, array $params): array
     ));
 }
 
-/** Column order is the export's heading order. */
+/** Column order is the export's heading order. item_id is for the caller, not a column. */
 function fetchItemsForExport(string $where, array $params): array
 {
     return dbAll(
-        'SELECT i.item_name AS `Name`,
+        'SELECT i.item_id,
+                i.item_name AS `Name`,
                 i.item_part_no AS `Part No`,
                 i.item_colour AS `Colour`,
                 i.item_product_url AS `Product URL`,
@@ -307,7 +312,7 @@ function fetchItemFormOptions(string $type = 'part'): array
 
     $options = ['item_measurement_unit' => $units];
 
-    foreach (array_keys(taxonomies()) as $key) {
+    foreach (array_keys(itemTaxonomies()) as $key) {
         // Only categories of this kind are offered.
         $options['item_' . $key] = ($key === 'category')
             ? categoryOptions($type)

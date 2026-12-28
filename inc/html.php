@@ -308,6 +308,6 @@ function renderItemFilters(array $applied, ?string $kind = null, string $page = 
         'kind'       => $kind,
         // A chosen category already settles the kind.
         'inCategory' => in_array('category', $applied, true),
-        'hasFilters' => (bool)$applied || $search !== '' || (string)queryParam('kind') !== '',
+        'hasFilters' => (bool)$applied || $search !== '' || (string)queryParam('kind') !== '' || attributeFilters(),
     ]);
 }

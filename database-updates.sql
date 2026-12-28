@@ -361,3 +361,22 @@ ALTER TABLE `inv_suppliers`  ADD UNIQUE KEY IF NOT EXISTS `uq_sup_name`    (`sup
 ALTER TABLE `inv_statuses`   ADD UNIQUE KEY IF NOT EXISTS `uq_status_name` (`status_name`);
 ALTER TABLE `inv_categories` ADD UNIQUE KEY IF NOT EXISTS `uq_cat_name`    (`cat_name`);
 ALTER TABLE `inv_locations`  ADD UNIQUE KEY IF NOT EXISTS `uq_loc_name`    (`loc_name`, `loc_parent_id`);
+
+-- Attributes, eg Thread Size, and each item's value for them.
+CREATE TABLE IF NOT EXISTS `inv_attributes` (
+  `attr_id` int(11) NOT NULL AUTO_INCREMENT,
+  `attr_name` varchar(191) NOT NULL,
+  `attr_filterable` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`attr_id`),
+  UNIQUE KEY `uq_attr_name` (`attr_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `inv_item_attributes` (
+  `item_id` int(11) NOT NULL,
+  `attr_id` int(11) NOT NULL,
+  `attr_value` varchar(191) NOT NULL,
+  PRIMARY KEY (`item_id`,`attr_id`),
+  KEY `idx_attr_value` (`attr_id`,`attr_value`),
+  CONSTRAINT `fk_item_attr_item` FOREIGN KEY (`item_id`) REFERENCES `inv_items` (`item_id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_item_attr_attr` FOREIGN KEY (`attr_id`) REFERENCES `inv_attributes` (`attr_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

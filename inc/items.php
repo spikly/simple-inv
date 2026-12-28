@@ -102,7 +102,7 @@ function validateItem(array $post, string $type): array
         $errors['item_colour'] = 'The colour cannot be longer than 50 characters';
     }
 
-    return $errors;
+    return $errors + validateItemAttributes($post);
 }
 
 function itemCategoryIds(array $post): array
@@ -155,6 +155,7 @@ function itemFormValues(array $item): array
         'item_status'           => $item['item_status'],
         'item_notes'            => $item['item_notes'],
         'item_image'            => $item['item_image'],
+        'attributes'            => itemAttributeFormValues($item['item_id']),
     ];
 }
 
@@ -439,6 +440,10 @@ function itemFilterSummary(array $applied, array $params, ?string $pinnedKind, ?
         $badges[] = '<span>' . $tax['label'] . ': ' . $name . '</span>';
         $query .= '&amp;' . $tax['param'] . '=' . escapeHtml(urlencode($id));
     }
+
+    [$attributeBadges, $attributeQuery] = attributeFilterSummary();
+    $badges = array_merge($badges, $attributeBadges);
+    $query .= $attributeQuery;
 
     $search = trim((string)queryParam('q'));
 
