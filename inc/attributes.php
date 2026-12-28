@@ -626,14 +626,18 @@ function renderItemAttributes(array $attributes, string $type): void
     template('item/attributes', compact('attributes', 'type'));
 }
 
-/** Each distinct value held with how many items hold it: numbers in order, text naturally (M3 before M10). */
+/**
+ * Each distinct value held with how many items hold it: numbers in order, text
+ * naturally (M3 before M10). Told apart exactly, so "m6" and "M6" both show and
+ * either can be fixed.
+ */
 function attributeValueCounts($id, bool $numeric): array
 {
     $rows = dbAll(
-        'SELECT attr_value, COUNT(*) AS item_count
+        'SELECT MIN(attr_value) AS attr_value, COUNT(*) AS item_count
          FROM inv_item_attributes
          WHERE attr_id = :id
-         GROUP BY attr_value',
+         GROUP BY BINARY attr_value',
         ['id' => $id]
     );
 
@@ -644,10 +648,65 @@ function attributeValueCounts($id, bool $numeric): array
     return $rows;
 }
 
-/** The edit page's Values section. A filterable attribute's counts link to the items holding that value. */
+/**
+ * Changes one value to another on every item holding it.
+ * Changing it to a value already held merges the two. Returns a form message.
+ */
+function renameAttributeValue(array $attribute, string $from, string $to): array
+{
+    $name = escapeHtml($attribute['attr_name']);
+    $to = trim($to);
+    $stored = ($to === '') ? null : normaliseAttributeValue($attribute, $to);
+
+    if ($to === '') {
+        return errorMessage('Enter the new value. To take ' . $name
+            . ' off items, tick them in a listing and use Remove attribute.');
+    }
+
+    if (mb_strlen($to) > ATTRIBUTE_VALUE_MAX_LENGTH) {
+        return errorMessage($name . ' cannot be longer than ' . ATTRIBUTE_VALUE_MAX_LENGTH . ' characters.');
+    }
+
+    if ($stored === null) {
+        return errorMessage(escapeHtml(attributeNumberError($attribute)) . '.');
+    }
+
+    $params = ['attr_id' => $attribute['attr_id'], 'from' => $from];
+    $where = 'attr_id = :attr_id AND attr_value = BINARY :from';
+    $holding = (int)dbValue('SELECT COUNT(*) FROM inv_item_attributes WHERE ' . $where, $params, 0);
+    $fromShown = escapeHtml(formatAttributeValue($attribute, $from));
+    $toShown = escapeHtml(formatAttributeValue($attribute, $stored));
+
+    if ($holding === 0) {
+        return errorMessage('No item holds ' . $fromShown . ' any more. It may have been changed already.');
+    }
+
+    if ($stored === $from) {
+        return successMessage('Nothing to change: the value was already ' . $toShown . '.');
+    }
+
+    $merged = (int)dbValue(
+        'SELECT COUNT(*) FROM inv_item_attributes WHERE attr_id = :attr_id AND attr_value = BINARY :to',
+        ['attr_id' => $attribute['attr_id'], 'to' => $stored],
+        0
+    );
+
+    dbRun('UPDATE inv_item_attributes SET attr_value = :to WHERE ' . $where, $params + ['to' => $stored]);
+
+    return successMessage('Changed ' . $name . ' from ' . $fromShown . ' to ' . $toShown . ' on '
+        . $holding . ' ' . ($holding === 1 ? 'item' : 'items') . '.'
+        . ($merged > 0 ? ' It is now merged with the ' . $merged . ' already holding ' . $toShown . '.' : ''));
+}
+
+/**
+ * The edit page's Values section. Each value can be changed in place, on every
+ * item holding it; a filterable attribute's counts link to those items.
+ */
 function renderAttributeValueCounts(array $attribute): void
 {
     $rows = attributeValueCounts($attribute['attr_id'], isNumericAttribute($attribute));
+    $formatted = isNumericAttribute($attribute)
+        && (attributeFormat($attribute) !== null || (string)$attribute['attr_unit'] !== '');
 
     sectionHeader('Values' . countBadge(count($rows)));
 
@@ -656,14 +715,29 @@ function renderAttributeValueCounts(array $attribute): void
         return;
     }
 
-    renderTable(['Value', 'Items'], $rows, static function (array $row) use ($attribute) {
-        $count = (int)$row['item_count'];
+    echo '<p>Change a value to update it on every item holding it.'
+        . ' Changing it to another value listed merges the two.</p>';
 
-        return [
-            escapeHtml(formatAttributeValue($attribute, $row['attr_value'])),
-            $attribute['attr_filterable']
+    $headings = array_merge(['Value'], $formatted ? ['Shown As'] : [], ['Items']);
+
+    renderTable($headings, $rows, static function (array $row) use ($attribute, $formatted) {
+        $count = (int)$row['item_count'];
+        $value = escapeHtml($row['attr_value']);
+        $shown = escapeHtml(formatAttributeValue($attribute, $row['attr_value']));
+
+        $form = '<form method="post" class="attribute-value-rename">'
+            . '<input type="hidden" name="attr_value_from" value="' . $value . '">'
+            . '<input type="text" name="attr_value_to" value="' . $value . '" required'
+            . ' maxlength="' . ATTRIBUTE_VALUE_MAX_LENGTH . '" aria-label="New value for ' . $shown . '">'
+            . '<input type="submit" name="rename_attr_value_submit" value="Change">'
+            . '</form>';
+
+        return array_merge(
+            [$form],
+            $formatted ? [$shown] : [],
+            [$attribute['attr_filterable']
                 ? '<a href="' . escapeHtml(attributeFilterUrl($attribute, $row['attr_value'], null)) . '">' . $count . '</a>'
-                : $count,
-        ];
-    });
+                : (string)$count]
+        );
+    }, $formatted ? [2 => 'table-action'] : [1 => 'table-action']);
 }

@@ -1953,7 +1953,30 @@ table td input[type="text"]:focus {
     box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
 
-/* A form in a table cell is only ever a single button. */
+/* An attribute value's box and its Change button, side by side. */
+table td form.attribute-value-rename {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    max-width: 420px;
+}
+
+table td form.attribute-value-rename input[type="text"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+}
+
+table td form.attribute-value-rename input[type="submit"] {
+    flex: 0 0 auto;
+    background: var(--color-primary);
+}
+
+table td form.attribute-value-rename input[type="submit"]:hover {
+    background: var(--color-primary-hover);
+}
+
+/* Otherwise a form in a table cell is only ever a single button. */
 table td form {
     margin: 0;
 }
