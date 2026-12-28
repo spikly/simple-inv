@@ -20,7 +20,7 @@ fwrite($fileHandle, "\xEF\xBB\xBF");
 // column, so an export doubles as a template.
 $headings = $items
     ? array_slice(array_keys($items[0]), 1)
-    : ['Name', 'Part No', 'Colour', 'Product URL', 'Manufacturer', 'Supplier', 'Categories',
+    : ['Name', 'Part No', 'Product URL', 'Manufacturer', 'Supplier', 'Categories',
        'Location', 'Status', 'Quantity', 'Min Quantity', 'Unit', 'Type', 'Allocated', 'Notes'];
 
 foreach (attributes() as $attribute) {

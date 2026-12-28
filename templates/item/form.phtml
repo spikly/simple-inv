@@ -21,7 +21,6 @@ formMessage($formMessage);
 <?php
 textField('item_name', ITEM_TYPES[$type] . ' Name', $values['item_name'] ?? '');
 textField('item_part_no', 'Manufacturers Part Number (optional)', $values['item_part_no'] ?? '');
-textField('item_colour', 'Colour (optional)', $values['item_colour'] ?? '', 'text', ' maxlength="50"');
 textField(
     'item_product_url',
     'Product Page URL (optional)',

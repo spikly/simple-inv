@@ -56,10 +56,6 @@ $properties = [
         itemProperty('Manufacturers Part No', '<p>' . escapeHtml($item['item_part_no']) . '</p>');
     }
 
-    if (isset($item['item_colour'])) {
-        itemProperty('Colour', '<p>' . escapeHtml($item['item_colour']) . '</p>');
-    }
-
     // Older rows may hold an unvalidated URL.
     if (isset($item['item_product_url']) && isWebUrl($item['item_product_url'])) {
         itemProperty('Product Page', '<p><a href="' . escapeHtml($item['item_product_url'])

@@ -398,3 +398,21 @@ UPDATE `inv_attributes` SET `attr_numeric` = 1 WHERE `attr_project` = 2;
 -- values, eg 1500g as 1.5kg.
 ALTER TABLE `inv_attributes`
   ADD COLUMN IF NOT EXISTS `attr_format` varchar(40) DEFAULT NULL AFTER `attr_unit`;
+
+-- Colour is now an attribute. Copy each item's colour over, creating the
+-- attribute if needed and keeping any value it already has, then drop the
+-- column. A re-run adds the column back empty above, so this copies nothing.
+INSERT INTO `inv_attributes` (`attr_name`)
+  SELECT 'Colour' FROM DUAL
+  WHERE EXISTS (SELECT 1 FROM `inv_items` WHERE TRIM(`item_colour`) <> '')
+    AND NOT EXISTS (SELECT 1 FROM `inv_attributes` WHERE `attr_name` = 'Colour');
+
+INSERT INTO `inv_item_attributes` (`item_id`, `attr_id`, `attr_value`)
+  SELECT i.`item_id`, a.`attr_id`, TRIM(i.`item_colour`)
+  FROM `inv_items` i
+  INNER JOIN `inv_attributes` a ON a.`attr_name` = 'Colour'
+  WHERE TRIM(i.`item_colour`) <> ''
+    AND NOT EXISTS (SELECT 1 FROM `inv_item_attributes` ia
+                    WHERE ia.`item_id` = i.`item_id` AND ia.`attr_id` = a.`attr_id`);
+
+ALTER TABLE `inv_items` DROP COLUMN IF EXISTS `item_colour`;

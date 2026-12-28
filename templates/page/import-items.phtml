@@ -27,7 +27,7 @@ if (!$rows): ?>
     do not exist yet are created. A file exported before manufacturers were renamed still works: its
     <strong>Brand</strong> column is read as <strong>Manufacturer</strong>.
     <strong>Unit</strong> must match a measurement unit's symbol or name, and is pieces when blank.
-    <strong>Colour</strong> is free text; <strong>Product URL</strong> is the page the thing was bought
+    <strong>Product URL</strong> is the page the thing was bought
     from and must start <code>http://</code> or <code>https://</code>.
     <strong>Type</strong> is <code>Part</code> or <code>Tool</code> and defaults to <code>Part</code>; it
     decides which kind any categories the file creates will file, and a row naming a category that already
@@ -37,6 +37,7 @@ if (!$rows): ?>
     Give an item attributes with a column per attribute, headed <code><?php echo escapeHtml(ATTRIBUTE_CSV_PREFIX); ?>Thread Size</code>
     and so on. A blank cell leaves that attribute off the item. Attributes that do not exist yet are created,
     not used as a filter; change that on the <a href="index.php?page=attributes">Attributes</a> page.
+    A <strong>Colour</strong> column from an older export is read as the Colour attribute.
 </p>
 <form method="post" enctype="multipart/form-data">
 <?php

@@ -6,7 +6,6 @@
 const IMPORT_COLUMNS = [
     'name'         => true,
     'part no'      => false,
-    'colour'       => false,
     'product url'  => false,
     'manufacturer' => true,
     'supplier'     => false,
@@ -51,7 +50,7 @@ const IMPORT_TAXONOMY_COLUMNS = [
 
 const IMPORT_SESSION_KEY = 'import_rows';
 
-const IMPORT_ROW_VERSION = 6;
+const IMPORT_ROW_VERSION = 7;
 
 function storeImportPreview(array $rows): void
 {
@@ -138,6 +137,11 @@ function parseItemCsv(array $upload): array
 
         $label = strtolower($label);
         $columns[IMPORT_COLUMN_ALIASES[$label] ?? $label] = $index;
+    }
+
+    // Colour was a field of its own before it was an attribute.
+    if (isset($columns['colour'])) {
+        $attributeColumns['colour'] ??= ['name' => 'Colour', 'index' => $columns['colour']];
     }
 
     foreach (IMPORT_COLUMNS as $column => $required) {
@@ -271,7 +275,6 @@ function importRow(array $record, array $columns, array $attributeColumns, array
         'line'         => $line,
         'name'         => $value('name'),
         'part_no'      => $value('part no'),
-        'colour'       => $value('colour'),
         'product_url'  => $value('product url'),
         'manufacturer' => $value('manufacturer'),
         'supplier'     => $value('supplier'),
@@ -314,7 +317,7 @@ function importRow(array $record, array $columns, array $attributeColumns, array
     }
 
     // Column widths, so an overlong value is an error here rather than a failed import.
-    $limits = ['colour' => 50, 'product_url' => 255, 'manufacturer' => 191, 'supplier' => 191, 'status' => 191];
+    $limits = ['product_url' => 255, 'manufacturer' => 191, 'supplier' => 191, 'status' => 191];
 
     foreach ($limits as $key => $limit) {
         if (mb_strlen($row[$key]) > $limit) {
@@ -545,17 +548,16 @@ function importItemRows(array $rows): array
 
             $itemId = dbInsert(
                 'INSERT INTO inv_items
-                    (item_name, item_part_no, item_colour, item_product_url,
+                    (item_name, item_part_no, item_product_url,
                      item_quantity, item_min_quantity, item_measurement_unit,
                      item_brand_id, item_sup_id, item_loc_id, item_status, item_notes)
                  VALUES
-                    (:item_name, :item_part_no, :item_colour, :item_product_url,
+                    (:item_name, :item_part_no, :item_product_url,
                      :item_quantity, :item_min_quantity, :item_measurement_unit,
                      :item_brand, :item_supplier, :item_location, :item_status, :item_notes)',
                 [
                     'item_name'             => $row['name'],
                     'item_part_no'          => $row['part_no'] !== '' ? $row['part_no'] : null,
-                    'item_colour'           => $row['colour'] !== '' ? $row['colour'] : null,
                     'item_product_url'      => $row['product_url'] !== '' ? $row['product_url'] : null,
                     // A tool has no stock, whatever the spreadsheet said.
                     'item_quantity'         => $quantity,

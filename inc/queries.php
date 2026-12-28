@@ -54,11 +54,17 @@ const ITEM_KIND_FILTER = 'EXISTS (SELECT 1 FROM categories_items kci
     INNER JOIN inv_categories kc ON kc.cat_id = kci.cat_id
     WHERE kci.item_id = i.item_id AND kc.cat_type = :item_kind)';
 
+/** An item's text attribute values, eg its colour, for the search. Numbers are left to the filters. */
+const ITEM_ATTRIBUTE_TEXT = "(SELECT GROUP_CONCAT(sia.attr_value SEPARATOR ' ')
+    FROM inv_item_attributes sia
+    INNER JOIN inv_attributes sa ON sa.attr_id = sia.attr_id
+    WHERE sia.item_id = i.item_id AND sa.attr_numeric = 0)";
+
 /**
  * Each search word is scored on its own and the scores summed, so "Drill press"
  * (whole word, at the start) outscores "Assorted drill bits" (whole word), which
  * outscores "Drilling motor" (start of a word only). exact_* and phrase compare
- * the whole search. A match only on colour or notes scores 0.
+ * the whole search. A match only on notes or an attribute scores 0.
  */
 const ITEM_SEARCH_WEIGHTS = [
     'exact_name' => 100,
@@ -189,7 +195,7 @@ function itemFilters(?string $pinnedKind = null): array
     // One placeholder per word: named parameters cannot be reused with emulated
     // prepares off.
     foreach (searchWords($search) as $n => $word) {
-        $clauses[] = "CONCAT_WS(' ', i.item_name, i.item_part_no, i.item_colour, i.item_notes)"
+        $clauses[] = "CONCAT_WS(' ', i.item_name, i.item_part_no, i.item_notes, " . ITEM_ATTRIBUTE_TEXT . ')'
             . ' LIKE :search_' . $n;
         $params['search_' . $n] = '%' . likeEscape($word) . '%';
     }
@@ -241,7 +247,6 @@ function fetchItemsForExport(string $where, array $params): array
         'SELECT i.item_id,
                 i.item_name AS `Name`,
                 i.item_part_no AS `Part No`,
-                i.item_colour AS `Colour`,
                 i.item_product_url AS `Product URL`,
                 b.brand_name AS `Manufacturer`,
                 sp.sup_name AS `Supplier`,
