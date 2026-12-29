@@ -40,6 +40,15 @@ if ($kind === null && !$inCategory) {
     );
 }
 
+filterField(
+    'filter_status',
+    'Status',
+    '<select name="status" id="filter_status"><option value="">Any</option>'
+        . selectOptions(itemStatusOptions($kind), queryParam('status')) . '</select>',
+    '',
+    true
+);
+
 foreach (itemTaxonomies() as $key => $tax) {
     $id = 'filter_' . $tax['param'];
 

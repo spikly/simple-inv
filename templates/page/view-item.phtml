@@ -32,10 +32,10 @@ if (!$item): ?>
 endif;
 
 $properties = [
-    'brand'    => 'Manufacturer',
-    'supplier' => 'Supplier',
-    'location' => 'Storage Location',
-    'status'   => 'Status',
+    'brand'     => 'Manufacturer',
+    'supplier'  => 'Supplier',
+    'location'  => 'Storage Location',
+    'condition' => 'Condition',
 ];
 ?>
 <div class="item-overview">
@@ -52,17 +52,17 @@ $properties = [
 <div class="item-property-container<?php echo $type === 'tool' ? ' fit-content' : ''; ?>">
     <?php
 
+    itemProperty('Status', '<p>' . statusPill($item) . '</p>');
+
     if ($type === 'tool') {
-        // A tool is one object: show whether it is here, not a quantity.
-        $overdue = $isOut && loanIsOverdue($item['loan_due_at']);
-
-        itemProperty(
-            'Signed Out To',
-            '<p>' . ($isOut ? escapeHtml($item['loan_to']) : 'Nobody, it is here') . '</p>',
-            $isOut ? ($overdue ? 'red' : 'amber') : 'green'
-        );
-
         if ($isOut) {
+            $overdue = $item['item_status'] === 'overdue';
+
+            itemProperty(
+                'Signed Out To',
+                '<p>' . escapeHtml($item['loan_to']) . '</p>',
+                $overdue ? 'red' : 'amber'
+            );
             itemProperty('Out Since', '<p>' . escapeHtml(formatDate($item['loan_out_at'])) . '</p>');
             itemProperty(
                 'Due Back',
@@ -105,7 +105,7 @@ $properties = [
     foreach ($properties as $key => $heading) {
         $tax = taxonomy($key);
 
-        if ($key === 'supplier' && !isset($item['sup_id'])) {
+        if (!empty($tax['optional']) && !isset($item[$tax['id']])) {
             continue;
         }
 

@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS `inv_items` (
   `item_loc_id` int(11) NOT NULL,
   `item_brand_id` int(11) NOT NULL,
   `item_sup_id` int(11) DEFAULT NULL,
-  `item_status` int(11) NOT NULL,
+  `item_condition_id` int(11) DEFAULT NULL,
   `item_name` text NOT NULL,
   `item_part_no` text DEFAULT NULL,
   `item_product_url` varchar(255) DEFAULT NULL,
@@ -218,14 +218,14 @@ INSERT INTO `inv_measurement_units` (`unit_id`, `unit_label`, `unit_symbol`, `un
 -- --------------------------------------------------------
 
 --
--- Table structure for table `inv_statuses`
+-- Table structure for table `inv_conditions`
 --
 
-CREATE TABLE IF NOT EXISTS `inv_statuses` (
-  `status_id` int(11) NOT NULL AUTO_INCREMENT,
-  `status_name` varchar(191) NOT NULL,
-  PRIMARY KEY (`status_id`),
-  UNIQUE KEY `uq_status_name` (`status_name`)
+CREATE TABLE IF NOT EXISTS `inv_conditions` (
+  `condition_id` int(11) NOT NULL AUTO_INCREMENT,
+  `condition_name` varchar(191) NOT NULL,
+  PRIMARY KEY (`condition_id`),
+  UNIQUE KEY `uq_condition_name` (`condition_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------

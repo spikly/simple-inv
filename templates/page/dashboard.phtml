@@ -150,7 +150,7 @@ renderTable(
                 . escapeHtml($item['item_name']) . '</a>',
             ITEM_TYPES[itemTypeOf($item)],
             locationCell($item),
-            nameOrDeleted($item['status_name'] ?? null),
+            statusPill($item),
             escapeHtml(formatDate($item['item_created_at'])),
         ];
     },

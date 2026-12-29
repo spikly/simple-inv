@@ -324,18 +324,16 @@ function itemThumbLink(array $item): string
         . ' class="item-thumb-link" tabindex="-1" aria-hidden="true">' . itemImage($item) . '</a>';
 }
 
+function statusPill(array $item): string
+{
+    return '<span class="stock ' . ITEM_STATUS_CLASSES[$item['item_status']] . '">'
+        . itemStatusLabel($item['item_status']) . '</span>';
+}
+
 function stockCell(array $item): string
 {
     $free = (float)$item['item_free_count'];
-    $minimum = (float)($item['item_min_quantity'] ?? 0);
-
-    if ($free < 0) {
-        $class = 'stock-over';
-    } elseif ($minimum > 0 && $free <= $minimum) {
-        $class = 'stock-low';
-    } else {
-        $class = 'stock-ok';
-    }
+    $class = ($free < 0) ? 'stock-over' : ITEM_STATUS_CLASSES[$item['item_status']];
 
     return '<span class="stock ' . $class . '">' . formatQuantity($free)
         . escapeHtml($item['unit_symbol'] ?? '') . '</span>';

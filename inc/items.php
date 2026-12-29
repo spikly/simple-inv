@@ -7,6 +7,45 @@ const ITEM_TYPES = ['part' => 'Part', 'tool' => 'Tool'];
 
 const ITEM_TYPE_PLURALS = ['part' => 'Parts', 'tool' => 'Tools'];
 
+/** Kind => status => label. Worked out by ITEM_STATUS, never stored. */
+const ITEM_STATUSES = [
+    'part' => [
+        'in-stock'     => 'In Stock',
+        'low-stock'    => 'Low Stock',
+        'reserved'     => 'Fully Reserved',
+        'out-of-stock' => 'Out of Stock',
+    ],
+    'tool' => [
+        'stored'     => 'Stored',
+        'signed-out' => 'Signed Out',
+        'overdue'    => 'Overdue',
+    ],
+];
+
+const ITEM_STATUS_CLASSES = [
+    'in-stock'     => 'stock-ok',
+    'low-stock'    => 'stock-low',
+    'reserved'     => 'stock-low',
+    'out-of-stock' => 'stock-over',
+    'stored'       => 'stock-ok',
+    'signed-out'   => 'stock-low',
+    'overdue'      => 'stock-over',
+];
+
+/** Null when there is no such status. */
+function itemStatusLabel(string $status): ?string
+{
+    return ITEM_STATUSES['part'][$status] ?? ITEM_STATUSES['tool'][$status] ?? null;
+}
+
+/** Limited to $type's statuses, or grouped by kind when null. */
+function itemStatusOptions(?string $type): array
+{
+    return ($type === null)
+        ? array_combine(ITEM_TYPE_PLURALS, ITEM_STATUSES)
+        : ITEM_STATUSES[$type];
+}
+
 function itemType($value, string $default = 'part'): string
 {
     $value = strtolower(trim((string)$value));
@@ -34,7 +73,6 @@ const ITEM_REQUIRED_FIELDS = [
     'item_name'     => 'Item name cannot be empty',
     'item_brand'    => 'You must select a manufacturer',
     'item_location' => 'You must select a location',
-    'item_status'   => 'You must select a status',
 ];
 
 /** The most inv_items.item_quantity can hold. */
@@ -125,7 +163,7 @@ function itemColumns(array $post, ?string $image, string $type): array
         'item_brand'       => $post['item_brand'],
         'item_supplier'    => ($post['item_supplier'] >= 1) ? $post['item_supplier'] : null,
         'item_location'    => $post['item_location'],
-        'item_status'      => $post['item_status'],
+        'item_condition'   => (($post['item_condition'] ?? 0) >= 1) ? $post['item_condition'] : null,
         'item_notes'       => textOrNull($post, 'item_notes'),
         'item_image'       => $image,
     ];
@@ -145,7 +183,7 @@ function itemFormValues(array $item): array
         'item_supplier'         => $item['item_sup_id'],
         'item_category'         => fetchItemCategoryIds($item['item_id']),
         'item_location'         => $item['item_loc_id'],
-        'item_status'           => $item['item_status'],
+        'item_condition'        => $item['item_condition_id'],
         'item_notes'            => $item['item_notes'],
         'item_image'            => $item['item_image'],
         'attributes'            => itemAttributeFormValues($item['item_id']),
@@ -168,10 +206,11 @@ function itemTaxonomyField(string $key, array $tax, string $type, array $options
     $name = 'item_' . $key;
     $multiple = !empty($tax['multiple']);
     $label = ($key === 'category') ? ITEM_TYPES[$type] . ' ' . $tax['label'] : $tax['label'];
+    $hint = $multiple ? ' (choose one or more)' : (empty($tax['optional']) ? '' : ' (optional)');
 
     formRow(
         $name,
-        $label . ($multiple ? ' (choose one or more)' : ''),
+        $label . $hint,
         templateHtml('item/taxonomy-field', compact('key', 'tax', 'name', 'type', 'multiple', 'options', 'selected'))
     );
 }
@@ -442,6 +481,11 @@ function itemFilterSummary(array $applied, array $params, ?string $pinnedKind, ?
         $query .= '&amp;' . $tax['param'] . '=' . escapeHtml(urlencode($id));
     }
 
+    if (isset($params['item_status'])) {
+        $chips[] = ['label' => 'Status: ' . itemStatusLabel($params['item_status']), 'param' => ['status']];
+        $query .= '&amp;status=' . $params['item_status'];
+    }
+
     [$attributeChips, $attributeQuery] = attributeFilterSummary();
     $chips = array_merge($chips, $attributeChips);
     $query .= $attributeQuery;
@@ -500,10 +544,7 @@ function itemListingColumns(?string $type, array $selected = []): array
     }
 
     $columns['Location'] = 'locationCell';
-
-    $columns['Status'] = function (array $item) {
-        return nameOrDeleted($item['status_name'] ?? null);
-    };
+    $columns['Status'] = 'statusPill';
 
     if ($type === 'tool') {
         $columns['Signed Out To'] = 'toolBorrowerCell';

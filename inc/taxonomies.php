@@ -32,6 +32,7 @@ function taxonomies(): array
             'param'      => 'supplier_id',
             'itemFilter' => 'i.item_sup_id = :supplier_id',
             'usedBy'     => ['inv_items', 'item_sup_id'],
+            'optional'   => true,
             'submit'     => 'sup',
             'routes'     => ['index' => 'suppliers', 'add' => 'add-supplier', 'edit' => 'edit-supplier'],
             'fields'     => [
@@ -123,17 +124,18 @@ function taxonomies(): array
             'notice'        => 'locationParentNotice',
             'deleteBlocker' => 'locationDeleteBlocker',
         ],
-        'status' => [
-            'label'      => 'Status',
-            'plural'     => 'Statuses',
-            'table'      => 'inv_statuses',
-            'id'         => 'status_id',
-            'param'      => 'status_id',
-            'itemFilter' => 'i.item_status = :status_id',
-            'usedBy'     => ['inv_items', 'item_status'],
-            'submit'     => 'status',
-            'routes'     => ['index' => 'statuses', 'add' => 'add-status', 'edit' => 'edit-status'],
-            'fields'     => ['status_name' => 'Status Name'],
+        'condition' => [
+            'label'      => 'Condition',
+            'plural'     => 'Conditions',
+            'table'      => 'inv_conditions',
+            'id'         => 'condition_id',
+            'param'      => 'condition_id',
+            'itemFilter' => 'i.item_condition_id = :condition_id',
+            'usedBy'     => ['inv_items', 'item_condition_id'],
+            'optional'   => true,
+            'submit'     => 'condition',
+            'routes'     => ['index' => 'conditions', 'add' => 'add-condition', 'edit' => 'edit-condition'],
+            'fields'     => ['condition_name' => 'Condition Name'],
         ],
         // Not a column of the item, so kept off the item form's dropdowns and
         // the filter bar; see inc/attributes.php. Deleting one takes its values.

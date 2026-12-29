@@ -176,12 +176,10 @@ function toolReturnValue(array $loan, array $post): array
 function toolBorrowerCell(array $item): string
 {
     if (empty($item['loan_to'])) {
-        return '<span class="stock stock-ok">In</span>';
+        return '-';
     }
 
-    $class = loanIsOverdue($item['loan_due_at'] ?? null) ? 'stock-over' : 'stock-low';
-
-    return '<span class="stock ' . $class . '">' . escapeHtml($item['loan_to']) . '</span>'
+    return escapeHtml($item['loan_to'])
         . '<small class="row-note">out since ' . escapeHtml(formatDate($item['loan_out_at'])) . '</small>';
 }
 

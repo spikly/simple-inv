@@ -11,7 +11,7 @@ const IMPORT_COLUMNS = [
     'supplier'     => false,
     'categories'   => true,
     'location'     => true,
-    'status'       => true,
+    'condition'    => false,
     'type'         => false,
     'quantity'     => false,
     'min quantity' => false,
@@ -37,10 +37,10 @@ function csvSafeCell($value)
 }
 
 const IMPORT_TAXONOMY_COLUMNS = [
-    'brand'    => 'manufacturer',
-    'supplier' => 'supplier',
-    'location' => 'location',
-    'status'   => 'status',
+    'brand'     => 'manufacturer',
+    'supplier'  => 'supplier',
+    'location'  => 'location',
+    'condition' => 'condition',
 ];
 
 /*
@@ -50,7 +50,7 @@ const IMPORT_TAXONOMY_COLUMNS = [
 
 const IMPORT_SESSION_KEY = 'import_rows';
 
-const IMPORT_ROW_VERSION = 7;
+const IMPORT_ROW_VERSION = 8;
 
 function storeImportPreview(array $rows): void
 {
@@ -280,7 +280,7 @@ function importRow(array $record, array $columns, array $attributeColumns, array
         'supplier'     => $value('supplier'),
         'categories'   => $categories,
         'location'     => $value('location'),
-        'status'       => $value('status'),
+        'condition'    => $value('condition'),
         'type'         => itemType($value('type')),
         'quantity'     => $value('quantity'),
         'min_quantity' => $value('min quantity'),
@@ -317,7 +317,7 @@ function importRow(array $record, array $columns, array $attributeColumns, array
     }
 
     // Column widths, so an overlong value is an error here rather than a failed import.
-    $limits = ['product_url' => 255, 'manufacturer' => 191, 'supplier' => 191, 'status' => 191];
+    $limits = ['product_url' => 255, 'manufacturer' => 191, 'supplier' => 191, 'condition' => 191];
 
     foreach ($limits as $key => $limit) {
         if (mb_strlen($row[$key]) > $limit) {
@@ -550,11 +550,11 @@ function importItemRows(array $rows): array
                 'INSERT INTO inv_items
                     (item_name, item_part_no, item_product_url,
                      item_quantity, item_min_quantity, item_measurement_unit,
-                     item_brand_id, item_sup_id, item_loc_id, item_status, item_notes)
+                     item_brand_id, item_sup_id, item_loc_id, item_condition_id, item_notes)
                  VALUES
                     (:item_name, :item_part_no, :item_product_url,
                      :item_quantity, :item_min_quantity, :item_measurement_unit,
-                     :item_brand, :item_supplier, :item_location, :item_status, :item_notes)',
+                     :item_brand, :item_supplier, :item_location, :item_condition, :item_notes)',
                 [
                     'item_name'             => $row['name'],
                     'item_part_no'          => $row['part_no'] !== '' ? $row['part_no'] : null,
@@ -570,7 +570,7 @@ function importItemRows(array $rows): array
                     'item_brand'            => $ids['brand'],
                     'item_supplier'         => $ids['supplier'],
                     'item_location'         => $ids['location'],
-                    'item_status'           => $ids['status'],
+                    'item_condition'        => $ids['condition'],
                     'item_notes'            => $row['notes'] !== '' ? $row['notes'] : null,
                 ]
             );

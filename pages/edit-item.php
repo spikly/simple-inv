@@ -80,7 +80,7 @@ if ($item && isset($_POST['edit_item_submit'])) {
                         item_brand_id = :item_brand,
                         item_sup_id = :item_supplier,
                         item_loc_id = :item_location,
-                        item_status = :item_status,
+                        item_condition_id = :item_condition,
                         item_notes = :item_notes,
                         item_image = :item_image
                      WHERE item_id = :edit_id',

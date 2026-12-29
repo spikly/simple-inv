@@ -5,7 +5,7 @@
 /** Action => label. Delete stays last so it is not picked by accident. */
 const BULK_ACTIONS = [
     'location'        => 'Move to location',
-    'status'          => 'Set status',
+    'condition'       => 'Set condition',
     'brand'           => 'Set manufacturer',
     'supplier'        => 'Set supplier',
     'add_category'    => 'Add to category',
@@ -19,14 +19,14 @@ const BULK_ACTIONS = [
 
 /** Action => [taxonomy key, column]. */
 const BULK_COLUMNS = [
-    'location' => ['location', 'item_loc_id'],
-    'status'   => ['status', 'item_status'],
-    'brand'    => ['brand', 'item_brand_id'],
-    'supplier' => ['supplier', 'item_sup_id'],
+    'location'  => ['location', 'item_loc_id'],
+    'condition' => ['condition', 'item_condition_id'],
+    'brand'     => ['brand', 'item_brand_id'],
+    'supplier'  => ['supplier', 'item_sup_id'],
 ];
 
-/** "Set supplier" value that clears it. */
-const BULK_NO_SUPPLIER = 'none';
+/** Clears an optional column. */
+const BULK_NONE = 'none';
 
 /**
  * Action => [placeholder, options] for the actions that need a value, plus a
@@ -40,9 +40,9 @@ function bulkActionFields(?string $type): array
 
     return [
         'location'        => ['Choose a location', locationOptions()],
-        'status'          => ['Choose a status', taxonomyOptions('status')],
+        'condition'       => ['Choose a condition', [BULK_NONE => 'No condition'] + taxonomyOptions('condition')],
         'brand'           => ['Choose a manufacturer', taxonomyOptions('brand')],
-        'supplier'        => ['Choose a supplier', [BULK_NO_SUPPLIER => 'No supplier'] + taxonomyOptions('supplier')],
+        'supplier'        => ['Choose a supplier', [BULK_NONE => 'No supplier'] + taxonomyOptions('supplier')],
         'add_category'    => ['Choose a category', $categories],
         'remove_category' => ['Choose a category', $categories],
         'set_attribute'    => ['Choose an attribute', attributeOptions(), 'Value'],
@@ -106,11 +106,12 @@ function countOf(int $count, string $noun): string
 function bulkSetColumn(string $action, array $itemIds, string $value, string $field): array
 {
     [$key, $column] = BULK_COLUMNS[$action];
-    $label = strtolower(taxonomy($key)['label']);
+    $tax = taxonomy($key);
+    $label = strtolower($tax['label']);
 
-    if ($action === 'supplier' && $value === BULK_NO_SUPPLIER) {
+    if (!empty($tax['optional']) && $value === BULK_NONE) {
         $id = null;
-        $name = 'no supplier';
+        $name = 'no ' . $label;
     } else {
         $id = (int)$value;
         $name = ($id > 0) ? taxonomyName($key, $id) : null;

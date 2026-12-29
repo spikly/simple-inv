@@ -34,9 +34,9 @@ if (!$rows): ?>
 <dl class="guide">
     <dt>Required</dt>
     <dd>
-        <strong>Name</strong>, <strong>Manufacturer</strong>, <strong>Categories</strong>,
-        <strong>Location</strong> and <strong>Status</strong>. Manufacturers, suppliers, categories,
-        locations and statuses that do not exist yet are created.
+        <strong>Name</strong>, <strong>Manufacturer</strong>, <strong>Categories</strong> and
+        <strong>Location</strong>. Manufacturers, suppliers, categories, locations and conditions that
+        do not exist yet are created.
     </dd>
     <dt>Categories</dt>
     <dd>Separate more than one with <code>|</code>.</dd>
@@ -64,12 +64,13 @@ if (!$rows): ?>
         created, not used as a filter; change that on the
         <a href="index.php?page=attributes">Attributes</a> page.
     </dd>
-    <dt>Allocated</dt>
-    <dd>Ignored, because that comes from projects.</dd>
+    <dt>Allocated and Status</dt>
+    <dd>Ignored, because they come from projects, stock and sign-outs.</dd>
     <dt>Older exports</dt>
     <dd>
         A <strong>Brand</strong> column is read as <strong>Manufacturer</strong>, and a
-        <strong>Colour</strong> column as the Colour attribute.
+        <strong>Colour</strong> column as the Colour attribute. Rename a <strong>Status</strong> column to
+        <strong>Condition</strong> to keep its values.
     </dd>
 </dl>
 <?php
@@ -96,7 +97,7 @@ endif; ?>
 
 <?php
 renderTable(
-    ['Line', 'Name', 'Type', 'Manufacturer', 'Categories', 'Location', 'Status', 'Quantity', 'Attributes', 'Result'],
+    ['Line', 'Name', 'Type', 'Manufacturer', 'Categories', 'Location', 'Condition', 'Quantity', 'Attributes', 'Result'],
     $rows,
     static function ($row) {
         return [
@@ -106,7 +107,7 @@ renderTable(
             escapeHtml($row['manufacturer']),
             escapeHtml(implode(', ', $row['categories'])),
             escapeHtml($row['location']),
-            escapeHtml($row['status']),
+            escapeHtml($row['condition']),
             $row['type'] === 'tool' ? '-' : escapeHtml($row['quantity'] !== '' ? $row['quantity'] : '1'),
             escapeHtml(implode(', ', array_map(
                 static fn ($name, $value) => $name . ': '

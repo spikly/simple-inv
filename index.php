@@ -32,7 +32,7 @@ $navigation = [
         'Manufacturers' => 'manufacturers',
         'Suppliers'     => 'suppliers',
         'Locations'     => 'locations',
-        'Statuses'      => 'statuses',
+        'Conditions'    => 'conditions',
         'Attributes'    => 'attributes',
     ],
 ];
@@ -49,7 +49,7 @@ $sections = [
     'manufacturers' => ['all-manufacturers', 'add-manufacturer', 'edit-manufacturer'],
     'suppliers'     => ['all-suppliers', 'add-supplier', 'edit-supplier'],
     'locations'     => ['all-locations', 'add-location', 'edit-location'],
-    'statuses'      => ['all-statuses', 'add-status', 'edit-status'],
+    'conditions'    => ['all-conditions', 'add-condition', 'edit-condition'],
     'attributes'    => ['all-attributes', 'add-attribute', 'edit-attribute'],
 ];
 

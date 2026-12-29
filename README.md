@@ -3,6 +3,9 @@
 A very simple workshop inventory/asset tracker. Keep track of which shelf, box, drawer or bin that oddly specific tool you need right now but haven't seen for months is kept in.
 
 It holds two kinds of thing. **Parts** are stock you consume: a quantity that projects reserve and installing uses up. **Tools** are single objects you keep: no quantity, just a record of who has one and when it is due back.
+
+Status is worked out, never typed in. Parts are In Stock, Low Stock (free stock at or below the reorder level), Fully Reserved (some held, none free) or Out of Stock. Tools are Stored, Signed Out or Overdue. For anything else worth noting, such as Broken, give the item an optional condition.
+
 Designed for a home workshop and almost definitely not scaleable to 10,000s or more items.
 
 *Note:* there is no authentication or login process for users so this should only be used on a secure private home network.

@@ -41,11 +41,11 @@ if (isset($_POST['add_item_submit'])) {
                     'INSERT INTO inv_items
                         (item_name, item_part_no, item_product_url,
                          item_quantity, item_min_quantity, item_measurement_unit,
-                         item_brand_id, item_sup_id, item_loc_id, item_status, item_notes, item_image)
+                         item_brand_id, item_sup_id, item_loc_id, item_condition_id, item_notes, item_image)
                      VALUES
                         (:item_name, :item_part_no, :item_product_url,
                          :item_quantity, :item_min_quantity, :item_measurement_unit,
-                         :item_brand, :item_supplier, :item_location, :item_status, :item_notes, :item_image)',
+                         :item_brand, :item_supplier, :item_location, :item_condition, :item_notes, :item_image)',
                     itemColumns($_POST, $photo['name'], $type)
                 );
 

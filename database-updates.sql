@@ -253,11 +253,23 @@ DEALLOCATE PREPARE stmt;
 ALTER TABLE `inv_item_files`
   ADD COLUMN IF NOT EXISTS `file_description` varchar(255) DEFAULT NULL AFTER `file_name`;
 
+-- Statuses become optional conditions, as status now comes from stock and
+-- sign-outs. Every item keeps the value it had.
+RENAME TABLE IF EXISTS `inv_statuses` TO `inv_conditions`;
+
+ALTER TABLE `inv_conditions`
+  CHANGE COLUMN IF EXISTS `status_id` `condition_id` int(11) NOT NULL AUTO_INCREMENT,
+  CHANGE COLUMN IF EXISTS `status_name` `condition_name` varchar(191) NOT NULL,
+  DROP KEY IF EXISTS `uq_status_name`;
+
+ALTER TABLE `inv_items`
+  CHANGE COLUMN IF EXISTS `item_status` `item_condition_id` int(11) DEFAULT NULL;
+
 -- Unique names. VARCHAR because a UNIQUE key over TEXT needs a prefix length;
 -- 191 is the longest utf8mb4 column older InnoDB will index whole.
 ALTER TABLE `inv_brands`     MODIFY `brand_name`  varchar(191) NOT NULL;
 ALTER TABLE `inv_suppliers`  MODIFY `sup_name`    varchar(191) NOT NULL;
-ALTER TABLE `inv_statuses`   MODIFY `status_name` varchar(191) NOT NULL;
+ALTER TABLE `inv_conditions` MODIFY `condition_name` varchar(191) NOT NULL;
 ALTER TABLE `inv_categories` MODIFY `cat_name`    varchar(191) NOT NULL;
 ALTER TABLE `inv_locations`  MODIFY `loc_name`    varchar(191) NOT NULL;
 
@@ -295,15 +307,15 @@ DELETE s FROM `inv_suppliers` s
   WHERE s.`sup_id` <> k.keep_id;
 
 UPDATE `inv_items` i
-  INNER JOIN `inv_statuses` st ON st.`status_id` = i.`item_status`
-  INNER JOIN (SELECT MIN(`status_id`) AS keep_id, `status_name` FROM `inv_statuses` GROUP BY `status_name`) k
-    ON k.`status_name` = st.`status_name`
-  SET i.`item_status` = k.keep_id WHERE i.`item_status` <> k.keep_id;
+  INNER JOIN `inv_conditions` cn ON cn.`condition_id` = i.`item_condition_id`
+  INNER JOIN (SELECT MIN(`condition_id`) AS keep_id, `condition_name` FROM `inv_conditions` GROUP BY `condition_name`) k
+    ON k.`condition_name` = cn.`condition_name`
+  SET i.`item_condition_id` = k.keep_id WHERE i.`item_condition_id` <> k.keep_id;
 
-DELETE st FROM `inv_statuses` st
-  INNER JOIN (SELECT MIN(`status_id`) AS keep_id, `status_name` FROM `inv_statuses` GROUP BY `status_name`) k
-    ON k.`status_name` = st.`status_name`
-  WHERE st.`status_id` <> k.keep_id;
+DELETE cn FROM `inv_conditions` cn
+  INNER JOIN (SELECT MIN(`condition_id`) AS keep_id, `condition_name` FROM `inv_conditions` GROUP BY `condition_name`) k
+    ON k.`condition_name` = cn.`condition_name`
+  WHERE cn.`condition_id` <> k.keep_id;
 
 -- IGNORE skips pairings that already exist; deleting the duplicate category
 -- then cascades the leftovers away.
@@ -358,7 +370,7 @@ DELETE l FROM `inv_locations` l
 -- two top level locations of the same name; taxonomyNameTaken() covers that.
 ALTER TABLE `inv_brands`     ADD UNIQUE KEY IF NOT EXISTS `uq_brand_name`  (`brand_name`);
 ALTER TABLE `inv_suppliers`  ADD UNIQUE KEY IF NOT EXISTS `uq_sup_name`    (`sup_name`);
-ALTER TABLE `inv_statuses`   ADD UNIQUE KEY IF NOT EXISTS `uq_status_name` (`status_name`);
+ALTER TABLE `inv_conditions` ADD UNIQUE KEY IF NOT EXISTS `uq_condition_name` (`condition_name`);
 ALTER TABLE `inv_categories` ADD UNIQUE KEY IF NOT EXISTS `uq_cat_name`    (`cat_name`);
 ALTER TABLE `inv_locations`  ADD UNIQUE KEY IF NOT EXISTS `uq_loc_name`    (`loc_name`, `loc_parent_id`);
 

@@ -21,7 +21,7 @@ fwrite($fileHandle, "\xEF\xBB\xBF");
 $headings = $items
     ? array_slice(array_keys($items[0]), 1)
     : ['Name', 'Part No', 'Product URL', 'Manufacturer', 'Supplier', 'Categories',
-       'Location', 'Status', 'Quantity', 'Min Quantity', 'Unit', 'Type', 'Allocated', 'Notes'];
+       'Location', 'Status', 'Condition', 'Quantity', 'Min Quantity', 'Unit', 'Type', 'Allocated', 'Notes'];
 
 foreach (attributes() as $attribute) {
     $headings[] = ATTRIBUTE_CSV_PREFIX . $attribute['attr_name'];
@@ -32,6 +32,7 @@ fputcsv($fileHandle, $headings, ',', '"', '\\');
 foreach ($items as $item) {
     $held = $attributeValues[$item['item_id']] ?? [];
     unset($item['item_id']);
+    $item['Status'] = itemStatusLabel($item['Status']);
 
     foreach (array_keys(attributes()) as $id) {
         $item[] = $held[$id] ?? '';
